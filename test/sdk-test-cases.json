@@ -1,0 +1,96 @@
+[
+  {
+    "id": "behavior-1",
+    "operationId": "listUsers",
+    "method": "GET",
+    "path": "/users",
+    "signature": "{\"errors\":[],\"method\":\"GET\",\"nullable\":false,\"pagination\":null,\"parameters\":[],\"request\":[],\"response\":[\"json\"],\"security\":[],\"streaming\":false}",
+    "kinds": [
+      "json-response"
+    ],
+    "parameters": [],
+    "request": null,
+    "response": {
+      "mediaType": "application/json",
+      "kind": "json",
+      "value": [
+        {
+          "id": "id-1",
+          "email": "user@example.com",
+          "name": "Example Name"
+        }
+      ]
+    },
+    "security": [],
+    "securitySchemes": [],
+    "pagination": null
+  },
+  {
+    "id": "behavior-2",
+    "operationId": "createUser",
+    "method": "POST",
+    "path": "/users",
+    "signature": "{\"errors\":[\"empty\"],\"method\":\"POST\",\"nullable\":false,\"pagination\":null,\"parameters\":[],\"request\":[\"json\"],\"response\":[\"json\"],\"security\":[],\"streaming\":false}",
+    "kinds": [
+      "error-response",
+      "json-request",
+      "json-response"
+    ],
+    "parameters": [],
+    "request": {
+      "mediaType": "application/json",
+      "kind": "json",
+      "value": {
+        "email": "user@example.com",
+        "name": "Example Name"
+      }
+    },
+    "response": {
+      "mediaType": "application/json",
+      "kind": "json",
+      "value": {
+        "id": "id-1",
+        "email": "user@example.com",
+        "name": "Example Name"
+      }
+    },
+    "security": [],
+    "securitySchemes": [],
+    "pagination": null
+  },
+  {
+    "id": "behavior-3",
+    "operationId": "getUserById",
+    "method": "GET",
+    "path": "/users/{id}",
+    "signature": "{\"errors\":[\"empty\"],\"method\":\"GET\",\"nullable\":false,\"pagination\":null,\"parameters\":[{\"array\":false,\"explode\":false,\"location\":\"path\",\"required\":true,\"style\":\"simple\"}],\"request\":[],\"response\":[\"json\"],\"security\":[],\"streaming\":false}",
+    "kinds": [
+      "error-response",
+      "json-response",
+      "path-serialization"
+    ],
+    "parameters": [
+      {
+        "name": "id",
+        "location": "path",
+        "required": true,
+        "style": "simple",
+        "explode": false,
+        "value": "id-1"
+      }
+    ],
+    "request": null,
+    "response": {
+      "mediaType": "application/json",
+      "kind": "json",
+      "value": {
+        "id": "id-1",
+        "email": "user@example.com",
+        "name": "Example Name"
+      }
+    },
+    "security": [],
+    "securitySchemes": [],
+    "pagination": null
+  }
+]

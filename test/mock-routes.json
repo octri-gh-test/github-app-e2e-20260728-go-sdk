@@ -1,0 +1,188 @@
+[
+  {
+    "operationId": "listUsers",
+    "summary": "List all users",
+    "method": "GET",
+    "pathTemplate": "/users",
+    "regexSource": "^/users$",
+    "pathParams": [],
+    "pathParameters": [],
+    "queryParameters": [],
+    "headerParameters": [],
+    "specificity": {
+      "staticSegments": 1,
+      "parameterSegments": 0,
+      "totalSegments": 1,
+      "staticCharacterCount": 5,
+      "constrainedParameters": 0
+    },
+    "originalIndex": 0,
+    "requestModes": [],
+    "responseModes": [
+      {
+        "statusCode": "200",
+        "mediaType": "application/json",
+        "decoderKind": "json",
+        "example": [
+          {
+            "id": "id-1",
+            "email": "user@example.com",
+            "name": "Example Name"
+          }
+        ],
+        "bodyBase64": null,
+        "exampleSource": "synthesized",
+        "authoredExampleSource": "none",
+        "hasAuthoredExample": false
+      }
+    ],
+    "defaultResponseIndex": 0,
+    "streamSelector": null,
+    "errorResponses": {}
+  },
+  {
+    "operationId": "createUser",
+    "summary": "Create a new user",
+    "method": "POST",
+    "pathTemplate": "/users",
+    "regexSource": "^/users$",
+    "pathParams": [],
+    "pathParameters": [],
+    "queryParameters": [],
+    "headerParameters": [],
+    "specificity": {
+      "staticSegments": 1,
+      "parameterSegments": 0,
+      "totalSegments": 1,
+      "staticCharacterCount": 5,
+      "constrainedParameters": 0
+    },
+    "originalIndex": 1,
+    "requestModes": [
+      {
+        "mediaType": "application/json",
+        "encoderKind": "json",
+        "required": true,
+        "bodyShape": "fields",
+        "requiredFields": [
+          "email"
+        ],
+        "fields": [
+          {
+            "wireName": "email",
+            "repeated": false,
+            "partKind": "scalar",
+            "contentType": null
+          },
+          {
+            "wireName": "name",
+            "repeated": false,
+            "partKind": "scalar",
+            "contentType": null
+          }
+        ],
+        "example": {
+          "email": "user@example.com",
+          "name": "Example Name"
+        }
+      }
+    ],
+    "responseModes": [
+      {
+        "statusCode": "201",
+        "mediaType": "application/json",
+        "decoderKind": "json",
+        "example": {
+          "id": "id-1",
+          "email": "user@example.com",
+          "name": "Example Name"
+        },
+        "bodyBase64": null,
+        "exampleSource": "synthesized",
+        "authoredExampleSource": "none",
+        "hasAuthoredExample": false
+      }
+    ],
+    "defaultResponseIndex": 0,
+    "streamSelector": null,
+    "errorResponses": {
+      "422": [
+        {
+          "statusCode": "422",
+          "mediaType": null,
+          "decoderKind": "empty",
+          "example": null,
+          "bodyBase64": null,
+          "exampleSource": "none",
+          "authoredExampleSource": "none",
+          "hasAuthoredExample": false
+        }
+      ]
+    }
+  },
+  {
+    "operationId": "getUserById",
+    "summary": "Get a user by ID",
+    "method": "GET",
+    "pathTemplate": "/users/{id}",
+    "regexSource": "^/users/(?<sdkPath0>[^/]+)$",
+    "pathParams": [
+      "id"
+    ],
+    "pathParameters": [
+      {
+        "wireName": "id",
+        "required": true,
+        "style": "simple",
+        "explode": false,
+        "allowReserved": false,
+        "isArray": false,
+        "example": "id-1",
+        "routeRepresentative": "sdk-route-1"
+      }
+    ],
+    "queryParameters": [],
+    "headerParameters": [],
+    "specificity": {
+      "staticSegments": 1,
+      "parameterSegments": 1,
+      "totalSegments": 2,
+      "staticCharacterCount": 5,
+      "constrainedParameters": 0
+    },
+    "originalIndex": 2,
+    "requestModes": [],
+    "responseModes": [
+      {
+        "statusCode": "200",
+        "mediaType": "application/json",
+        "decoderKind": "json",
+        "example": {
+          "id": "id-1",
+          "email": "user@example.com",
+          "name": "Example Name"
+        },
+        "bodyBase64": null,
+        "exampleSource": "synthesized",
+        "authoredExampleSource": "none",
+        "hasAuthoredExample": false
+      }
+    ],
+    "defaultResponseIndex": 0,
+    "streamSelector": null,
+    "errorResponses": {
+      "404": [
+        {
+          "statusCode": "404",
+          "mediaType": null,
+          "decoderKind": "empty",
+          "example": null,
+          "bodyBase64": null,
+          "exampleSource": "none",
+          "authoredExampleSource": "none",
+          "hasAuthoredExample": false
+        }
+      ]
+    }
+  }
+]

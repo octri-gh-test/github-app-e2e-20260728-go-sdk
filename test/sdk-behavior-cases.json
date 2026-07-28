@@ -1,0 +1,138 @@
+{
+  "baseUrl": "https://behavior.test",
+  "credentials": {
+    "bearer": "behavior-bearer-token",
+    "apiKey": "behavior-api-key",
+    "basicUser": "behavior-user",
+    "basicPassword": "behavior-password",
+    "basicHeader": "Basic YmVoYXZpb3ItdXNlcjpiZWhhdmlvci1wYXNzd29yZA=="
+  },
+  "authHeaders": {},
+  "cases": [
+    {
+      "id": "behavior-1",
+      "operationId": "listUsers",
+      "kinds": [
+        "json-response"
+      ],
+      "request": {
+        "method": "GET",
+        "pathTemplate": "/users",
+        "pathParameters": {},
+        "query": [],
+        "headers": {},
+        "bodyKind": null,
+        "contentType": null,
+        "security": []
+      },
+      "expect": {
+        "method": "GET",
+        "path": "/users",
+        "query": "",
+        "url": "https://behavior.test/users",
+        "headers": {},
+        "bodyText": null,
+        "multipartFields": null
+      },
+      "response": {
+        "kind": "json",
+        "status": 200,
+        "mediaType": "application/json",
+        "body": "[{\"id\":\"id-1\",\"email\":\"user@example.com\",\"name\":\"Example Name\"}]",
+        "value": [
+          {
+            "id": "id-1",
+            "email": "user@example.com",
+            "name": "Example Name"
+          }
+        ]
+      }
+    },
+    {
+      "id": "behavior-2",
+      "operationId": "createUser",
+      "kinds": [
+        "error-response",
+        "json-request",
+        "json-response"
+      ],
+      "request": {
+        "method": "POST",
+        "pathTemplate": "/users",
+        "pathParameters": {},
+        "query": [],
+        "headers": {},
+        "body": {
+          "email": "user@example.com",
+          "name": "Example Name"
+        },
+        "bodyKind": "json",
+        "contentType": "application/json",
+        "security": []
+      },
+      "expect": {
+        "method": "POST",
+        "path": "/users",
+        "query": "",
+        "url": "https://behavior.test/users",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bodyText": "{\"email\":\"user@example.com\",\"name\":\"Example Name\"}",
+        "multipartFields": null
+      },
+      "response": {
+        "kind": "json",
+        "status": 200,
+        "mediaType": "application/json",
+        "body": "{\"id\":\"id-1\",\"email\":\"user@example.com\",\"name\":\"Example Name\"}",
+        "value": {
+          "id": "id-1",
+          "email": "user@example.com",
+          "name": "Example Name"
+        }
+      }
+    },
+    {
+      "id": "behavior-3",
+      "operationId": "getUserById",
+      "kinds": [
+        "error-response",
+        "json-response",
+        "path-serialization"
+      ],
+      "request": {
+        "method": "GET",
+        "pathTemplate": "/users/{id}",
+        "pathParameters": {
+          "id": "id-1"
+        },
+        "query": [],
+        "headers": {},
+        "bodyKind": null,
+        "contentType": null,
+        "security": []
+      },
+      "expect": {
+        "method": "GET",
+        "path": "/users/id-1",
+        "query": "",
+        "url": "https://behavior.test/users/id-1",
+        "headers": {},
+        "bodyText": null,
+        "multipartFields": null
+      },
+      "response": {
+        "kind": "json",
+        "status": 200,
+        "mediaType": "application/json",
+        "body": "{\"id\":\"id-1\",\"email\":\"user@example.com\",\"name\":\"Example Name\"}",
+        "value": {
+          "id": "id-1",
+          "email": "user@example.com",
+          "name": "Example Name"
+        }
+      }
+    }
+  ]
+}

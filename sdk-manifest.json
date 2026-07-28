@@ -1,0 +1,235 @@
+{
+  "schemaTitle": "Test API",
+  "schemaVersion": "1.1.0",
+  "language": "go",
+  "enumStrategy": "open",
+  "unitTests": "include",
+  "operations": [
+    {
+      "id": "createUser",
+      "wireOperationId": "createUser",
+      "method": "post",
+      "path": "/users",
+      "namespace": [
+        "users"
+      ],
+      "streams": false,
+      "mode": "normal",
+      "streamSelector": null,
+      "requestMediaType": "application/json",
+      "publicMethods": [
+        {
+          "mode": "normal",
+          "name": "createUser"
+        }
+      ],
+      "requestModes": [
+        {
+          "mediaType": "application/json",
+          "encoderKind": "json",
+          "schemaRef": null,
+          "schemaType": {
+            "type": "object",
+            "format": null,
+            "ref": null,
+            "nullable": false,
+            "items": null,
+            "mapValue": null,
+            "variants": null
+          },
+          "bodyShape": "fields",
+          "fields": [
+            {
+              "name": "email",
+              "required": true,
+              "repeated": false,
+              "partKind": "scalar",
+              "contentType": null
+            },
+            {
+              "name": "name",
+              "required": false,
+              "repeated": false,
+              "partKind": "scalar",
+              "contentType": null
+            }
+          ]
+        }
+      ],
+      "responseModes": [
+        {
+          "statusCode": "201",
+          "mediaType": "application/json",
+          "decoderKind": "json",
+          "schemaRef": null,
+          "schemaType": {
+            "type": "object",
+            "format": null,
+            "ref": null,
+            "nullable": false,
+            "items": null,
+            "mapValue": null,
+            "variants": null
+          },
+          "hasAuthoredExample": false,
+          "authoredExampleSource": "none"
+        }
+      ],
+      "errorResponseModes": [
+        {
+          "statusCode": "422",
+          "mediaType": null,
+          "decoderKind": "empty",
+          "schemaRef": null,
+          "schemaType": {
+            "type": "any",
+            "format": null,
+            "ref": null,
+            "nullable": false,
+            "items": null,
+            "mapValue": null
+          },
+          "hasAuthoredExample": false,
+          "authoredExampleSource": "none"
+        }
+      ],
+      "params": [
+        {
+          "name": "email",
+          "in": "body",
+          "required": true,
+          "type": "string",
+          "mediaTypes": [
+            "application/json"
+          ]
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": false,
+          "type": "string",
+          "mediaTypes": [
+            "application/json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "getUserById",
+      "wireOperationId": "getUserById",
+      "method": "get",
+      "path": "/users/{id}",
+      "namespace": [
+        "users"
+      ],
+      "streams": false,
+      "mode": "normal",
+      "streamSelector": null,
+      "requestMediaType": null,
+      "publicMethods": [
+        {
+          "mode": "normal",
+          "name": "getUserById"
+        }
+      ],
+      "requestModes": [],
+      "responseModes": [
+        {
+          "statusCode": "200",
+          "mediaType": "application/json",
+          "decoderKind": "json",
+          "schemaRef": null,
+          "schemaType": {
+            "type": "object",
+            "format": null,
+            "ref": null,
+            "nullable": false,
+            "items": null,
+            "mapValue": null,
+            "variants": null
+          },
+          "hasAuthoredExample": false,
+          "authoredExampleSource": "none"
+        }
+      ],
+      "errorResponseModes": [
+        {
+          "statusCode": "404",
+          "mediaType": null,
+          "decoderKind": "empty",
+          "schemaRef": null,
+          "schemaType": {
+            "type": "any",
+            "format": null,
+            "ref": null,
+            "nullable": false,
+            "items": null,
+            "mapValue": null
+          },
+          "hasAuthoredExample": false,
+          "authoredExampleSource": "none"
+        }
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string",
+          "style": "simple",
+          "explode": false
+        }
+      ]
+    },
+    {
+      "id": "listUsers",
+      "wireOperationId": "listUsers",
+      "method": "get",
+      "path": "/users",
+      "namespace": [
+        "users"
+      ],
+      "streams": false,
+      "mode": "normal",
+      "streamSelector": null,
+      "requestMediaType": null,
+      "publicMethods": [
+        {
+          "mode": "normal",
+          "name": "listUsers"
+        }
+      ],
+      "requestModes": [],
+      "responseModes": [
+        {
+          "statusCode": "200",
+          "mediaType": "application/json",
+          "decoderKind": "json",
+          "schemaRef": null,
+          "schemaType": {
+            "type": "array",
+            "format": null,
+            "ref": null,
+            "nullable": false,
+            "items": {
+              "type": "object",
+              "format": null,
+              "ref": null,
+              "nullable": false,
+              "items": null,
+              "mapValue": null,
+              "variants": null
+            },
+            "mapValue": null,
+            "variants": null
+          },
+          "hasAuthoredExample": false,
+          "authoredExampleSource": "none"
+        }
+      ],
+      "errorResponseModes": [],
+      "params": []
+    }
+  ],
+  "models": []
+}

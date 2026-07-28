@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "id": "createUser:CreateUser",
+      "operationId": "createUser",
+      "methodName": "CreateUser",
+      "mode": "normal",
+      "owner": null,
+      "arguments": {
+        "Email": "user@example.com",
+        "Name": "Example Name"
+      },
+      "argumentOrder": [
+        "Email",
+        "Name"
+      ],
+      "response": {
+        "kind": "json",
+        "expected": {
+          "id": "id-1",
+          "email": "user@example.com",
+          "name": "Example Name"
+        },
+        "byteLength": 0
+      }
+    },
+    {
+      "id": "getUserById:GetUserById",
+      "operationId": "getUserById",
+      "methodName": "GetUserById",
+      "mode": "normal",
+      "owner": null,
+      "arguments": {
+        "Id": "id-1"
+      },
+      "argumentOrder": [
+        "Id"
+      ],
+      "response": {
+        "kind": "json",
+        "expected": {
+          "id": "id-1",
+          "email": "user@example.com",
+          "name": "Example Name"
+        },
+        "byteLength": 0
+      }
+    },
+    {
+      "id": "listUsers:ListUsers",
+      "operationId": "listUsers",
+      "methodName": "ListUsers",
+      "mode": "normal",
+      "owner": null,
+      "arguments": {},
+      "argumentOrder": [],
+      "response": {
+        "kind": "json",
+        "expected": [
+          {
+            "id": "id-1",
+            "email": "user@example.com",
+            "name": "Example Name"
+          }
+        ],
+        "byteLength": 0
+      }
+    }
+  ]
+}
