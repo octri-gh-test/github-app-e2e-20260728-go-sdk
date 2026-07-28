@@ -1,6 +1,6 @@
 # Test API Go SDK
 
-Private repository webhook sync fixture
+A minimal test API for spec ingestion pipeline tests
 
 > Package `github.com/github_app_e2e_go/sdk` · Version `1.1.0` · 3 operations
 
