@@ -1,8 +1,13 @@
-import { AdjustmentActionQuery, AdjustmentCreate, AdjustmentStatusQuery } from "../../types/adjustments";
+import {
+  AdjustmentActionQuery,
+  AdjustmentCreate,
+  AdjustmentStatusQuery,
+} from "../../types/adjustments";
 import { Adjustment } from "../../types/shared-adjustment";
 import { Meta, PaginatedMeta } from "../../types/shared";
-import { sdkRequest } from "../../client";
-import { validateEnum, validateItems, validatePattern, validateRange } from "../../validation";
+import type { ClientConfig } from "../../client";
+import { queryValue, sdkRequest, serializeHeaders } from "../../client";
+import { validateItems, validatePattern, validateRange } from "../../validation";
 
 export interface ListAdjustmentsParams {
   id?: string[];
@@ -14,13 +19,13 @@ export interface ListAdjustmentsParams {
   status?: AdjustmentStatusQuery[];
   subscriptionId?: string[];
   transactionId?: string[];
+  skipCount?: string;
 }
 
 /**
  * List adjustments
  *
- * Returns a paginated list of adjustments. Use the query parameters to page
- * through results.
+ * Returns a paginated list of adjustments. Use the query parameters to page through results.
  *
  * @param id - Return only the IDs specified. Use a comma-separated list to get
  *   multiple entities.
@@ -44,8 +49,26 @@ export interface ListAdjustmentsParams {
  *   Use a comma-separated list to specify multiple subscription IDs.
  * @param transactionId - Return entities related to the specified transaction.
  *   Use a comma-separated list to specify multiple transaction IDs.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listAdjustments({ id, after, action, customerId, orderBy, perPage, status, subscriptionId, transactionId }: ListAdjustmentsParams): Promise<{
+export async function listAdjustments(
+  config: ClientConfig,
+  {
+    id,
+    after,
+    action,
+    customerId,
+    orderBy,
+    perPage,
+    status,
+    subscriptionId,
+    transactionId,
+    skipCount,
+  }: ListAdjustmentsParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: Adjustment[];
   /**
    * Information about this response.
@@ -57,51 +80,40 @@ export async function listAdjustments({ id, after, action, customerId, orderBy, 
   }
 
   const _resp = await sdkRequest<{
-  data: Adjustment[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: Adjustment[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
     path: `/adjustments`,
     operationId: "listAdjustments",
+    responseDecoder: "json",
     query: {
-      "id": id,
-      "after": after,
-      "action": action,
-      "customer_id": customerId,
-      "order_by": orderBy,
-      "per_page": perPage,
-      "status": status,
-      "subscription_id": subscriptionId,
-      "transaction_id": transactionId,
+      id: queryValue(id, "form", false),
+      after: queryValue(after, "form", false),
+      action: queryValue(action, "form", false),
+      customer_id: queryValue(customerId, "form", false),
+      order_by: queryValue(orderBy, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      status: queryValue(status, "form", false),
+      subscription_id: queryValue(subscriptionId, "form", false),
+      transaction_id: queryValue(transactionId, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
 
-export type CreateAdjustmentParams = AdjustmentCreate & {};
+export type CreateAdjustmentParams = AdjustmentCreate;
 
 /**
  * Create an adjustment
  *
- * Creates an adjustment for one or more transaction items. You can create
- * adjustments to refund or credit all or part of a transaction and its items: *
- * Refunds return an amount to a customer's original payment method. You can create
- * refund adjustments for transactions that are `completed`. * Credits reduce the
- * amount that a customer has to pay for a transaction. You can create credit
- * adjustments for manually-collected transactions that are `billed` or `past_due`.
- * You can create adjustments to refund transactions that are `completed`, or to
- * reduce the amount to due on manually-collected transactions that are `billed` or
- * `past_due`. Most refunds for live accounts are created with the status of
- * `pending_approval` until reviewed by Paddle, but [some are automatically
- * approved](https://developer.paddle.com/build/transactions/create-transaction-adjustments#background-refunds).
- * For sandbox accounts, Paddle automatically approves refunds every ten minutes.
- * Adjustments can apply to some or all items on a transaction. You'll need the
- * Paddle ID of the transaction to create a refund or credit for, along with the
- * Paddle ID of any transaction items (`details.line_items[].id`). If successful,
- * your response includes a copy of the new adjustment entity.
+ * Creates an adjustment for one or more transaction items. You can create adjustments to refund or credit all or part of a transaction and its items: * Refunds return an amount to a customer's original payment method. You can create refund adjustments for transactions that are `completed`. * Credits reduce the amount that a customer has to pay for a transaction. You can create credit adjustments for manually-collected transactions that are `billed` or `past_due`. You can create adjustments to refund transactions that are `completed`, or to reduce the amount to due on manually-collected transactions that are `billed` or `past_due`. Most refunds for live accounts are created with the status of `pending_approval` until reviewed by Paddle, but [some are automatically approved](https://developer.paddle.com/build/transactions/create-transaction-adjustments#background-refunds). For sandbox accounts, Paddle automatically approves refunds every ten minutes. Adjustments can apply to some or all items on a transaction. You'll need the Paddle ID of the transaction to create a refund or credit for, along with the Paddle ID of any transaction items (`details.line_items[].id`). If successful, your response includes a copy of the new adjustment entity.
  *
  * @param action - How this adjustment impacts the related transaction.
  * @param transactionId - Paddle ID of the transaction that this adjustment is
@@ -111,10 +123,16 @@ export type CreateAdjustmentParams = AdjustmentCreate & {};
  *   that's pending approval.
  * @param reason - Why this adjustment was created. Appears in the Paddle
  *   dashboard. Retained for recordkeeping purposes.
+ * @param type_ - Optional API value serialized in the `type` wire field.
+ * @param taxMode - Optional API value serialized in the `tax_mode` wire field.
  * @param items - List of transaction items to adjust. Required if `type` is not
  *   populated or set to `partial`.
  */
-export async function createAdjustment({ action, transactionId, reason, type: type_, taxMode, items }: CreateAdjustmentParams): Promise<{
+export async function createAdjustment(
+  config: ClientConfig,
+  { action, transactionId, reason, type: type_, taxMode, items }: CreateAdjustmentParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents an adjustment entity.
    */
@@ -124,8 +142,6 @@ export async function createAdjustment({ action, transactionId, reason, type: ty
    */
   meta: Meta;
 }> {
-  validateEnum("action", action, ["credit", "refund", "chargeback", "chargeback_reverse", "chargeback_warning", "chargeback_warning_reverse", "credit_reverse"] as const);
-
   validatePattern("reason", reason, ".*\\S.*");
 
   if (items != null) {
@@ -133,28 +149,63 @@ export async function createAdjustment({ action, transactionId, reason, type: ty
   }
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents an adjustment entity.
-   */
-  data: Adjustment;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents an adjustment entity.
+     */
+    data: Adjustment;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "POST",
     path: `/adjustments`,
     operationId: "createAdjustment",
+    responseDecoder: "json",
     body: {
       action,
       transaction_id: transactionId,
       reason,
-      type: type_,
+      ["type"]: type_,
       tax_mode: taxMode,
       items,
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
 
 export * from "./creditNote";
+import { AdjustmentsCreditNoteNamespace } from "./creditNote";
+
+export class AdjustmentsNamespace {
+  readonly creditNote: AdjustmentsCreditNoteNamespace;
+
+  constructor(private readonly _config: ClientConfig) {
+    this.creditNote = new AdjustmentsCreditNoteNamespace(this._config);
+  }
+
+  /**
+   * List adjustments
+   *
+   * Returns a paginated list of adjustments. Use the query parameters to page through results.
+   */
+  list(
+    params: ListAdjustmentsParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listAdjustments> {
+    return listAdjustments(this._config, params, requestOptions);
+  }
+  /**
+   * Create an adjustment
+   *
+   * Creates an adjustment for one or more transaction items. You can create adjustments to refund or credit all or part of a transaction and its items: * Refunds return an amount to a customer's original payment method. You can create refund adjustments for transactions that are `completed`. * Credits reduce the amount that a customer has to pay for a transaction. You can create credit adjustments for manually-collected transactions that are `billed` or `past_due`. You can create adjustments to refund transactions that are `completed`, or to reduce the amount to due on manually-collected transactions that are `billed` or `past_due`. Most refunds for live accounts are created with the status of `pending_approval` until reviewed by Paddle, but [some are automatically approved](https://developer.paddle.com/build/transactions/create-transaction-adjustments#background-refunds). For sandbox accounts, Paddle automatically approves refunds every ten minutes. Adjustments can apply to some or all items on a transaction. You'll need the Paddle ID of the transaction to create a refund or credit for, along with the Paddle ID of any transaction items (`details.line_items[].id`). If successful, your response includes a copy of the new adjustment entity.
+   */
+  create(
+    params: CreateAdjustmentParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof createAdjustment> {
+    return createAdjustment(this._config, params, requestOptions);
+  }
+}

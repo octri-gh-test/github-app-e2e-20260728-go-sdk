@@ -1,4 +1,14 @@
-import type { CreatedAt, CustomData, Email, ImportMeta, Name, SubscriptionId, Timestamp, UnderlyingDetails, UpdatedAt } from "./shared";
+import type {
+  CreatedAt,
+  CustomData,
+  Email,
+  ImportMeta,
+  Name,
+  SubscriptionId,
+  Timestamp,
+  UnderlyingDetails,
+  UpdatedAt,
+} from "./shared";
 
 import type { AddressId } from "./shared-address";
 
@@ -22,6 +32,9 @@ import type { Status } from "./shared-status";
  * Represents an address entity when creating addresses.
  */
 export interface AddressCreate {
+  /**
+   * Optional API value serialized in the `id` wire field.
+   */
   id?: AddressId;
   /**
    * Memorable description for this address.
@@ -107,6 +120,9 @@ export interface AddressUpdate {
  * Represents a business entity when creating businesses.
  */
 export interface BusinessCreate {
+  /**
+   * Optional API value serialized in the `id` wire field.
+   */
   id?: BusinessId;
   /**
    * Name of this business.
@@ -164,6 +180,9 @@ export interface BusinessUpdate {
   customData?: CustomData | null;
 }
 
+/**
+ * Typed representation of the `ContactsCreate` API schema.
+ */
 export interface ContactsCreate {
   /**
    * Full name of this contact.
@@ -210,7 +229,7 @@ export interface CustomerAuthenticationToken {
 export type CustomerAuthToken = string;
 
 /**
- * customer_balance
+ * Typed representation of the `CustomerBalance` API schema.
  */
 export interface CustomerBalance {
   /**
@@ -231,6 +250,9 @@ export interface CustomerBalance {
  * Represents a customer entity when creating customers.
  */
 export interface CustomerCreate {
+  /**
+   * Optional API value serialized in the `id` wire field.
+   */
   id?: CustomerId;
   /**
    * Full name of this customer. Required when creating transactions where `collection_mode` is `manual` (invoices).
@@ -263,6 +285,9 @@ export interface CustomerCreate {
  * Represents a customer entity with included entities.
  */
 export interface CustomerIncludes {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: CustomerId;
   /**
    * Full name of this customer. Required when creating transactions where `collection_mode` is `manual` (invoices).
@@ -277,6 +302,9 @@ export interface CustomerIncludes {
    * when using Paddle Checkout. Set automatically by Paddle.
    */
   marketingConsent: boolean;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: Status;
   /**
    * Your own structured key-value data.
@@ -286,7 +314,13 @@ export interface CustomerIncludes {
    * Valid IETF BCP 47 short form locale tag. If omitted, defaults to `en`.
    */
   locale: string;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Import information for this entity. `null` if this entity is not imported.
@@ -298,6 +332,9 @@ export interface CustomerIncludes {
  * Represents a customer payment method entity.
  */
 export interface CustomerPaymentMethod {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: PaymentMethodId;
   /**
    * Paddle ID of the customer that this payment method is saved for, prefixed with `ctm_`.
@@ -319,6 +356,9 @@ export interface CustomerPaymentMethod {
    * Information about the PayPal payment method saved. `null` unless `type` is `paypal`.
    */
   paypal: Paypal | null;
+  /**
+   * Optional API value serialized in the `underlying_details` wire field.
+   */
   underlyingDetails?: UnderlyingDetails | null;
   /**
    * Information about the Korean payment method used to pay. `null` unless `type` is `south_korea_local_card`.
@@ -328,18 +368,48 @@ export interface CustomerPaymentMethod {
    * Describes how this payment method was saved.
    */
   origin: CustomerPaymentMethodOrigin;
+  /**
+   * Required API value serialized in the `saved_at` wire field.
+   */
   savedAt: SavedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
 }
 
-export type CustomerPaymentMethodOrigin = "saved_during_purchase" | "subscription" | "subscription_saved_during_purchase";
+export type CustomerPaymentMethodOrigin =
+  | "saved_during_purchase"
+  | "subscription"
+  | "subscription_saved_during_purchase"
+  | (string & {});
 
-export type CustomerPaymentMethodType = "alipay" | "apple_pay" | "blik" | "card" | "google_pay" | "kakao_pay" | "korea_local" | "south_korea_local_card" | "mb_way" | "naver_pay" | "payco" | "paypal" | "pix" | "samsung_pay" | "upi" | "wechat_pay";
+export type CustomerPaymentMethodType =
+  | "alipay"
+  | "apple_pay"
+  | "blik"
+  | "card"
+  | "google_pay"
+  | "kakao_pay"
+  | "korea_local"
+  | "south_korea_local_card"
+  | "mb_way"
+  | "naver_pay"
+  | "payco"
+  | "paypal"
+  | "pix"
+  | "samsung_pay"
+  | "upi"
+  | "wechat_pay"
+  | (string & {});
 
 /**
  * Represents a customer portal session.
  */
 export interface CustomerPortalSession {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: CustomerPortalSessionId;
   /**
    * Paddle ID of the customer that this customer portal sessions is for, prefixed with `ctm_`.
@@ -396,7 +466,7 @@ export interface CustomerPortalSessionUrlsGeneral {
 }
 
 /**
- * CustomerPortalSessionSubscriptionUrls
+ * Typed representation of the `CustomerPortalSessionUrlsSubscriptionsItem` API schema.
  */
 export interface CustomerPortalSessionUrlsSubscriptionsItem {
   /**

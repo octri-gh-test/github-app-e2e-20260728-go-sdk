@@ -21,6 +21,40 @@ function decodeRoutingPath(pathname) {
   }
 }
 
+// Stream frames and stream selectors both address a field by path, and the
+// path may be nested ("data.entries"). One pair of helpers serves both.
+function readAtPath(source, path) {
+  let current = source;
+  for (const segment of path) {
+    if (current === null || typeof current !== "object") return undefined;
+    current = current[segment];
+  }
+  return current;
+}
+
+// A create endpoint echoing back what it was sent is realistic for a scalar
+// ("model", "name"). It is not for a structured field: request and response
+// schemas that merely share a name — ChatCompletion's moderation is a request
+// param on the way in and a results object on the way out — have different
+// shapes, and echoing one into the other emits a body the response schema
+// cannot describe.
+function echoable(existing, incoming) {
+  const scalar = (value) => value === null || typeof value !== "object";
+  if (!scalar(existing) || !scalar(incoming)) return false;
+  // Same JSON type, too. VideoResource.seconds is a string on the way out and
+  // a number on the way in; echoing across that emits a body the response
+  // schema does not describe.
+  return typeof existing === typeof incoming;
+}
+
+function wrapAtPath(value, path) {
+  let wrapped = value;
+  for (let index = path.length - 1; index >= 0; index -= 1) {
+    wrapped = { [path[index]]: wrapped };
+  }
+  return wrapped;
+}
+
 function writeHeaders(res, status, contentType, length) {
   const headers = {
     "Content-Type": contentType,
@@ -34,13 +68,23 @@ function writeHeaders(res, status, contentType, length) {
 function sendMode(res, mode, requestedStatus) {
   const status = requestedStatus || Number(mode.statusCode) || 200;
   if (mode.decoderKind === "empty" || status === 204) {
-    writeHeaders(res, status === 204 ? 204 : status, mode.mediaType || "application/octet-stream", 0);
+    writeHeaders(
+      res,
+      status === 204 ? 204 : status,
+      mode.mediaType || "application/octet-stream",
+      0,
+    );
     res.end();
     return;
   }
   if (mode.decoderKind === "sse") {
     writeHeaders(res, status, "text/event-stream; charset=utf-8", null);
-    res.write("data: " + JSON.stringify(mode.example) + "\n\n");
+    // When the operation declares where a frame carries its payload, the
+    // example goes under that path so the frame matches what the SDK decodes.
+    // Without it the frame is the example itself.
+    const path = mode.streamEventField || [];
+    const frame = path.length > 0 ? wrapAtPath(mode.example, path) : mode.example;
+    res.write("data: " + JSON.stringify(frame) + "\n\n");
     res.end("data: [DONE]\n\n");
     return;
   }
@@ -53,8 +97,11 @@ function sendMode(res, mode, requestedStatus) {
   const payload =
     mode.decoderKind === "json"
       ? JSON.stringify(mode.example)
-      : String(mode.example === null || mode.example === undefined ? "" : mode.example);
-  const contentType = mode.mediaType || (mode.decoderKind === "json" ? "application/json" : "text/plain");
+      : mode.decoderKind === "ndjson"
+        ? JSON.stringify(mode.example) + "\n"
+        : String(mode.example === null || mode.example === undefined ? "" : mode.example);
+  const contentType =
+    mode.mediaType || (mode.decoderKind === "json" ? "application/json" : "text/plain");
   writeHeaders(res, status, contentType, Buffer.byteLength(payload));
   res.end(payload);
 }
@@ -77,9 +124,34 @@ function parseMultipartFields(raw, contentType) {
     const name = /\r?\nContent-Disposition:[^\r\n]*\bname="([^"]+)"/i.exec(part)?.[1];
     if (!name) continue;
     const split = part.search(/\r?\n\r?\n/);
-    const value = split < 0 ? "" : part.slice(split).replace(/^\r?\n\r?\n/, "").replace(/\r?\n--?$/, "");
-    if (name in result) result[name] = Array.isArray(result[name]) ? [...result[name], value] : [result[name], value];
-    else result[name] = value;
+    // Splitting on the boundary marker leaves each part's terminating CRLF
+    // attached, so a field echoed back would read "assistants\r\n".
+    const value =
+      split < 0
+        ? ""
+        : part
+            .slice(split)
+            .replace(/^\r?\n\r?\n/, "")
+            .replace(/\r?\n--?$/, "")
+            .replace(/\r?\n$/, "");
+    // Several runtimes JSON-encode a string field into its part, so
+    // "1024x1024" arrives wrapped in quotes. Unwrap that, but leave every
+    // other part as text: a multipart body carries no types, and turning "4"
+    // into a number here would disagree with every other reader of this body.
+    let decoded = value;
+    if (value.startsWith('"')) {
+      try {
+        const parsed = JSON.parse(value);
+        if (typeof parsed === "string") decoded = parsed;
+      } catch {
+        // Not JSON — keep the raw text.
+      }
+    }
+    if (name in result)
+      result[name] = Array.isArray(result[name])
+        ? [...result[name], decoded]
+        : [result[name], decoded];
+    else result[name] = decoded;
   }
   return result;
 }
@@ -121,13 +193,22 @@ function selectResponseMode(route, url, req, body) {
     );
     if (selected) return selected;
   }
-  if (route.streamSelector && body && body[route.streamSelector.wireName] === route.streamSelector.value) {
+  const selectorPath = route.streamSelector
+    ? String(route.streamSelector.wireName).split(".").filter(Boolean)
+    : [];
+  if (
+    selectorPath.length > 0 &&
+    body &&
+    readAtPath(body, selectorPath) === route.streamSelector.value
+  ) {
     const selected = route.responseModes.find((mode) => mode.decoderKind === "sse");
     if (selected) return selected;
   }
   const accept = String(req.headers.accept || "");
   if (accept) {
-    const selected = route.responseModes.find((mode) => mode.mediaType && accept.includes(mode.mediaType));
+    const selected = route.responseModes.find(
+      (mode) => mode.mediaType && accept.includes(mode.mediaType),
+    );
     if (selected) return selected;
   }
   return route.responseModes[route.defaultResponseIndex] || route.responseModes[0];
@@ -163,22 +244,44 @@ const server = createServer(async (req, res) => {
   }
 
   const routingPath = decodeRoutingPath(url.pathname);
-  const route = compiled.find((candidate) => candidate.method === method && candidate.regex.test(routingPath));
+  const route = compiled.find(
+    (candidate) =>
+      candidate.method === method &&
+      candidate.regex.test(routingPath) &&
+      (candidate.literalQuery || []).every(([name, value]) =>
+        url.searchParams.getAll(name).includes(value),
+      ),
+  );
   if (!route) {
-    sendMode(res, {
-      decoderKind: "json",
-      mediaType: "application/json",
-      example: { error: "No mock route for " + method + " " + url.pathname, statusCode: 404 },
-    }, 404);
+    sendMode(
+      res,
+      {
+        decoderKind: "json",
+        mediaType: "application/json",
+        example: { error: "No mock route for " + method + " " + url.pathname, statusCode: 404 },
+      },
+      404,
+    );
     return;
   }
 
   const missingQuery = route.queryParameters
     .filter((parameter) => parameter.required && !url.searchParams.has(parameter.wireName))
-    .map((parameter) => ({ field: parameter.wireName, type: "required", message: "missing required query parameter" }));
+    .map((parameter) => ({
+      field: parameter.wireName,
+      type: "required",
+      message: "missing required query parameter",
+    }));
   const missingHeaders = route.headerParameters
-    .filter((parameter) => parameter.required && req.headers[parameter.wireName.toLowerCase()] === undefined)
-    .map((parameter) => ({ field: parameter.wireName, type: "required", message: "missing required header" }));
+    .filter(
+      (parameter) =>
+        parameter.required && req.headers[parameter.wireName.toLowerCase()] === undefined,
+    )
+    .map((parameter) => ({
+      field: parameter.wireName,
+      type: "required",
+      message: "missing required header",
+    }));
   if (missingQuery.length || missingHeaders.length) {
     sendValidationError(res, [...missingQuery, ...missingHeaders]);
     return;
@@ -189,7 +292,9 @@ const server = createServer(async (req, res) => {
   const body = parseBody(rawBody, contentType);
   const requestMode = selectRequestMode(route, contentType);
   if (requestMode?.required && body === null) {
-    sendValidationError(res, [{ field: "body", type: "required", message: "missing required request body" }]);
+    sendValidationError(res, [
+      { field: "body", type: "required", message: "missing required request body" },
+    ]);
     return;
   }
   const missingBody = (requestMode?.requiredFields || [])
@@ -204,11 +309,15 @@ const server = createServer(async (req, res) => {
   if (forcedStatus) {
     const modes = route.errorResponses[forcedStatus];
     const requestedType = url.searchParams.get("__mockMediaType");
-    const mode = modes?.find((candidate) => candidate.mediaType === requestedType) || modes?.[0] || {
-      decoderKind: "json",
-      mediaType: "application/json",
-      example: { error: "Forced status " + forcedStatus, statusCode: Number(forcedStatus) || 500 },
-    };
+    const mode = modes?.find((candidate) => candidate.mediaType === requestedType) ||
+      modes?.[0] || {
+        decoderKind: "json",
+        mediaType: "application/json",
+        example: {
+          error: "Forced status " + forcedStatus,
+          statusCode: Number(forcedStatus) || 500,
+        },
+      };
     sendMode(res, mode, Number(forcedStatus) || 500);
     return;
   }
@@ -225,11 +334,19 @@ const server = createServer(async (req, res) => {
     sendMode(res, { decoderKind: "empty", mediaType: null, example: null }, 204);
     return;
   }
-  if (selected.decoderKind === "json" && selected.example && typeof selected.example === "object" && !Array.isArray(selected.example)) {
+  if (
+    selected.decoderKind === "json" &&
+    selected.hasAuthoredExample !== true &&
+    selected.example &&
+    typeof selected.example === "object" &&
+    !Array.isArray(selected.example)
+  ) {
     const example = { ...selected.example };
-    for (const [key, value] of Object.entries(pathValues)) if (key in example) example[key] = value;
+    for (const [key, value] of Object.entries(pathValues))
+      if (key in example && echoable(example[key], value)) example[key] = value;
     if (body && typeof body === "object" && !Buffer.isBuffer(body)) {
-      for (const [key, value] of Object.entries(body)) if (key in example) example[key] = value;
+      for (const [key, value] of Object.entries(body))
+        if (key in example && echoable(example[key], value)) example[key] = value;
     }
     sendMode(res, { ...selected, example });
     return;
@@ -239,7 +356,9 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   const address = server.address();
-  process.stdout.write(JSON.stringify({ port: address.port, routes: compiled.length, title: META.title }) + "\n");
+  process.stdout.write(
+    JSON.stringify({ port: address.port, routes: compiled.length, title: META.title }) + "\n",
+  );
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {

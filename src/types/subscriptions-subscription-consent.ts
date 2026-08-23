@@ -16,6 +16,9 @@ export interface SubscriptionConsentRequirement {
    * Status of this consent requirement.
    */
   status: SubscriptionConsentRequirementStatus;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
   /**
    * Period during which consent for this subscription can be granted. `null` if there is no `next_billed_at` or the consent requirement does not apply to the current billing period.
@@ -33,6 +36,9 @@ export interface SubscriptionConsentRequirement {
 
 export type SubscriptionConsentRequirementId = string;
 
-export type SubscriptionConsentRequirementStatus = "pending" | "granted" | "voided";
+export type SubscriptionConsentRequirementStatus = "pending" | "granted" | "voided" | (string & {});
 
-export type SubscriptionConsentRequirementType = "trial_ending" | "introductory_discount_ending";
+export type SubscriptionConsentRequirementType =
+  | "trial_ending"
+  | "introductory_discount_ending"
+  | (string & {});

@@ -1,9 +1,12 @@
 import type { PriceId } from "./shared-price";
 
-import type { TransactionPriceCreateWithProduct, TransactionPriceCreateWithProductId } from "./shared-transaction";
+import type {
+  TransactionPriceCreateWithProduct,
+  TransactionPriceCreateWithProductId,
+} from "./shared-transaction.part001";
 
 /**
- * Non-catalog price for an existing product
+ * Typed representation of the `SubscriptionItemCreateWithPrice` API schema.
  */
 export interface SubscriptionItemCreateWithPrice {
   /**
@@ -17,7 +20,7 @@ export interface SubscriptionItemCreateWithPrice {
 }
 
 /**
- * Non-catalog price and product
+ * Typed representation of the `SubscriptionItemCreateWithPriceAndProduct` API schema.
  */
 export interface SubscriptionItemCreateWithPriceAndProduct {
   /**

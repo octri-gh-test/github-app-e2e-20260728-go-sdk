@@ -30,6 +30,9 @@ export interface ReportDiscountsModel {
    * Unique Paddle ID for this report, prefixed with `rep_`
    */
   id: PaddleId;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: ReportStatus;
   /**
    * Number of records in this report. `null` if the report is `pending`.

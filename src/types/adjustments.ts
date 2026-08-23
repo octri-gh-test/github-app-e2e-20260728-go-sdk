@@ -1,8 +1,16 @@
 import type { AdjustmentAction, AdjustmentItemType, AdjustmentType } from "./shared-adjustment";
 
-import type { TransactionId, TransactionItemId } from "./shared-transaction";
+import type { TransactionId, TransactionItemId } from "./shared-transaction.part001";
 
-export type AdjustmentActionQuery = "credit" | "refund" | "chargeback" | "chargeback_reverse" | "chargeback_warning" | "chargeback_warning_reverse" | "credit_reverse";
+export type AdjustmentActionQuery =
+  | "credit"
+  | "refund"
+  | "chargeback"
+  | "chargeback_reverse"
+  | "chargeback_warning"
+  | "chargeback_warning_reverse"
+  | "credit_reverse"
+  | (string & {});
 
 /**
  * Represents an adjustment entity when creating adjustments.
@@ -12,7 +20,13 @@ export interface AdjustmentCreate {
    * How this adjustment impacts the related transaction.
    */
   action: AdjustmentAction;
+  /**
+   * Optional API value serialized in the `type` wire field.
+   */
   type?: AdjustmentType;
+  /**
+   * Optional API value serialized in the `tax_mode` wire field.
+   */
   taxMode?: AdjustmentTaxMode;
   /**
    * Paddle ID of the transaction that this adjustment is for, prefixed with `txn_`.
@@ -33,7 +47,7 @@ export interface AdjustmentCreate {
 }
 
 /**
- * Adjustment credit note PDF
+ * Typed representation of the `AdjustmentCreditNotePdf` API schema.
  */
 export interface AdjustmentCreditNotePdf {
   /**
@@ -43,7 +57,7 @@ export interface AdjustmentCreditNotePdf {
 }
 
 /**
- * Adjustment item create
+ * Typed representation of the `AdjustmentItemCreate` API schema.
  */
 export interface AdjustmentItemCreate {
   /**
@@ -61,6 +75,11 @@ export interface AdjustmentItemCreate {
   amount?: string | null;
 }
 
-export type AdjustmentStatusQuery = "pending_approval" | "approved" | "rejected" | "reversed";
+export type AdjustmentStatusQuery =
+  | "pending_approval"
+  | "approved"
+  | "rejected"
+  | "reversed"
+  | (string & {});
 
-export type AdjustmentTaxMode = "external" | "internal";
+export type AdjustmentTaxMode = "external" | "internal" | (string & {});

@@ -1,6 +1,9 @@
 import type { PaddleId } from "./reports";
 
-import type { ReportFilterTransactions, ReportFilterTransactionsCreate } from "./reports-report-filter";
+import type {
+  ReportFilterTransactions,
+  ReportFilterTransactionsCreate,
+} from "./reports-report-filter";
 
 import type { ReportStatus } from "./reports-report-status";
 
@@ -30,6 +33,9 @@ export interface ReportTransactionsModel {
    * Unique Paddle ID for this report, prefixed with `rep_`
    */
   id: PaddleId;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: ReportStatus;
   /**
    * Number of records in this report. `null` if the report is `pending`.

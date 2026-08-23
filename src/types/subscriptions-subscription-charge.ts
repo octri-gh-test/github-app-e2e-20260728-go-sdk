@@ -8,7 +8,7 @@ import type { ProductId } from "./shared-product";
 
 import type { TaxMode } from "./shared-tax";
 
-import type { TransactionSubscriptionProductCreate } from "./shared-transaction";
+import type { TransactionSubscriptionProductCreate } from "./shared-transaction.part001";
 
 import type { EffectiveFrom } from "./subscriptions-effective";
 
@@ -32,6 +32,9 @@ export interface SubscriptionCharge {
    * Non-catalog items can be for existing products, or you can pass a product object as part of your price to charge for a non-catalog product.
    */
   items: SubscriptionChargeItems[];
+  /**
+   * Optional API value serialized in the `on_payment_failure` wire field.
+   */
   onPaymentFailure?: SubscriptionOnPaymentFailure;
 }
 
@@ -61,6 +64,9 @@ export interface SubscriptionChargeCreateWithPriceAndProductPrice {
    * Name of this price, shown to customers at checkout and on invoices. Typically describes how often the related product bills.
    */
   name?: string | null;
+  /**
+   * Optional API value serialized in the `tax_mode` wire field.
+   */
   taxMode?: TaxMode;
   /**
    * Base price. This price applies to all customers, except for customers located in countries where you have `unit_price_overrides`.
@@ -84,6 +90,9 @@ export interface SubscriptionChargeCreateWithPriceAndProductPrice {
   product: TransactionSubscriptionProductCreate;
 }
 
+/**
+ * Typed representation of the `SubscriptionChargeCreateWithPriceInternalPriceModel` API schema.
+ */
 export interface SubscriptionChargeCreateWithPriceInternalPriceModel {
   /**
    * Paddle ID for the product that this price is for, prefixed with `pro_`.
@@ -97,6 +106,9 @@ export interface SubscriptionChargeCreateWithPriceInternalPriceModel {
    * Name of this price, shown to customers at checkout and on invoices. Typically describes how often the related product bills.
    */
   name?: string | null;
+  /**
+   * Optional API value serialized in the `tax_mode` wire field.
+   */
   taxMode?: TaxMode;
   /**
    * Base price. This price applies to all customers, except for customers located in countries where you have `unit_price_overrides`.
@@ -130,4 +142,7 @@ export interface SubscriptionChargeCreateWithPriceModel {
   price: SubscriptionChargeCreateWithPriceInternalPriceModel;
 }
 
-export type SubscriptionChargeItems = SubscriptionItemCreateWithPriceIdModel | SubscriptionChargeCreateWithPriceModel | SubscriptionChargeCreateWithPriceAndProductModel;
+export type SubscriptionChargeItems =
+  | SubscriptionItemCreateWithPriceIdModel
+  | SubscriptionChargeCreateWithPriceModel
+  | SubscriptionChargeCreateWithPriceAndProductModel;

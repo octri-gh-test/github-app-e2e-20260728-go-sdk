@@ -1,3 +1,3 @@
-export type CatalogType = "custom" | "standard";
+export type CatalogType = "custom" | "standard" | (string & {});
 
-export type CatalogTypeQueryEnum = "custom" | "standard";
+export type CatalogTypeQueryEnum = "custom" | "standard" | (string & {});

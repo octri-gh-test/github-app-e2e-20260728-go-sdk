@@ -10,18 +10,29 @@ export type SimulationRun = SimulationRunSingleEventModel | SimulationRunScenari
 
 export type SimulationRunId = string;
 
-export type SimulationRunIncludes = SimulationRunSingleEventIncludesModel | SimulationRunScenarioIncludesModel;
+export type SimulationRunIncludes =
+  | SimulationRunSingleEventIncludesModel
+  | SimulationRunScenarioIncludesModel;
 
 /**
  * Scenario simulations play all events sent for a subscription lifecycle event.
  */
 export interface SimulationRunScenarioIncludesModel {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: SimulationRunId;
   /**
    * Status of this simulation run.
    */
   status: SimulationRunStatus;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Scenario for this simulation. Scenario simulations play all events sent for a subscription lifecycle event.
@@ -38,12 +49,21 @@ export interface SimulationRunScenarioIncludesModel {
  * Scenario simulations play all events sent for a subscription lifecycle event.
  */
 export interface SimulationRunScenarioModel {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: SimulationRunId;
   /**
    * Status of this simulation run.
    */
   status: SimulationRunStatus;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Scenario for this simulation. Scenario simulations play all events sent for a subscription lifecycle event.
@@ -55,12 +75,21 @@ export interface SimulationRunScenarioModel {
  * Single event simulations play a single event.
  */
 export interface SimulationRunSingleEventIncludesModel {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: SimulationRunId;
   /**
    * Status of this simulation run.
    */
   status: SimulationRunStatus;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Single event sent for this simulation, in the format `entity.event_type`.
@@ -77,12 +106,21 @@ export interface SimulationRunSingleEventIncludesModel {
  * Single event simulations play a single event.
  */
 export interface SimulationRunSingleEventModel {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: SimulationRunId;
   /**
    * Status of this simulation run.
    */
   status: SimulationRunStatus;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Single event sent for this simulation, in the format `entity.event_type`.
@@ -90,4 +128,4 @@ export interface SimulationRunSingleEventModel {
   type: EventTypeName;
 }
 
-export type SimulationRunStatus = "pending" | "completed" | "canceled";
+export type SimulationRunStatus = "pending" | "completed" | "canceled" | (string & {});

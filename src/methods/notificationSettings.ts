@@ -1,7 +1,13 @@
-import { NotificationSetting, NotificationSettingCreate, NotificationSettingTrafficSource, NotificationSettingUpdate } from "../types/notification-settings";
+import {
+  NotificationSetting,
+  NotificationSettingCreate,
+  NotificationSettingTrafficSource,
+  NotificationSettingUpdate,
+} from "../types/notification-settings";
 import { Meta, PaginatedMeta } from "../types/shared";
-import { sdkRequest } from "../client";
-import { validateEnum, validateLength, validatePattern, validateRange } from "../validation";
+import type { ClientConfig } from "../client";
+import { encodePathSegment, queryValue, sdkRequest, serializeHeaders } from "../client";
+import { validateLength, validatePattern, validateRange } from "../validation";
 
 export interface ListNotificationSettingsParams {
   after?: string;
@@ -9,6 +15,7 @@ export interface ListNotificationSettingsParams {
   orderBy?: string;
   active?: boolean;
   trafficSource?: NotificationSettingTrafficSource;
+  skipCount?: string;
 }
 
 /**
@@ -30,8 +37,15 @@ export interface ListNotificationSettingsParams {
  *   (`false`).
  * @param trafficSource - Return entities that match the specified traffic
  *   source.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listNotificationSettings({ after, perPage, orderBy, active, trafficSource }: ListNotificationSettingsParams): Promise<{
+export async function listNotificationSettings(
+  config: ClientConfig,
+  { after, perPage, orderBy, active, trafficSource, skipCount }: ListNotificationSettingsParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: NotificationSetting[];
   /**
    * Information about this response.
@@ -42,42 +56,37 @@ export async function listNotificationSettings({ after, perPage, orderBy, active
     validateRange("per_page", perPage, { max: 200 });
   }
 
-  if (trafficSource != null) {
-    validateEnum("traffic_source", trafficSource, ["platform", "simulation", "all"] as const);
-  }
-
   const _resp = await sdkRequest<{
-  data: NotificationSetting[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: NotificationSetting[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
     path: `/notification-settings`,
     operationId: "listNotificationSettings",
+    responseDecoder: "json",
     query: {
-      "after": after,
-      "per_page": perPage,
-      "order_by": orderBy,
-      "active": active,
-      "traffic_source": trafficSource,
+      after: queryValue(after, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      order_by: queryValue(orderBy, "form", false),
+      active: queryValue(active, "form", false),
+      traffic_source: queryValue(trafficSource, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
 
-export type CreateNotificationSettingParams = NotificationSettingCreate & {};
+export type CreateNotificationSettingParams = NotificationSettingCreate;
 
 /**
  * Create a notification setting
  *
- * Creates a new notification setting (notification destination). Pass an array of
- * event type names to `subscribed_events` to say which events you'd like to
- * subscribe to. Paddle responds with the full event type object for each event
- * type. If successful, your response includes a copy of the new notification
- * setting entity. Use the returned `endpoint_secret_key` for webhook signature
- * verification.
+ * Creates a new notification setting (notification destination). Pass an array of event type names to `subscribed_events` to say which events you'd like to subscribe to. Paddle responds with the full event type object for each event type. If successful, your response includes a copy of the new notification setting entity. Use the returned `endpoint_secret_key` for webhook signature verification.
  *
  * @param description - Short description for this notification destination.
  *   Shown in the Paddle Dashboard.
@@ -86,6 +95,7 @@ export type CreateNotificationSettingParams = NotificationSettingCreate & {};
  * @param subscribedEvents - Subscribed events for this notification destination.
  *   When creating or updating a notification destination, pass an array of event
  *   type names only. Paddle returns the complete event type object.
+ * @param id - Optional API value serialized in the `id` wire field.
  * @param active - Whether Paddle should try to deliver events to this
  *   notification destination.
  * @param apiVersion - API version that returned objects for events should
@@ -100,7 +110,22 @@ export type CreateNotificationSettingParams = NotificationSettingCreate & {};
  *   simulation events or both to this notification destination. If omitted,
  *   defaults to `platform`.
  */
-export async function createNotificationSetting({ description, type: type_, destination, subscribedEvents, id, active, apiVersion, includeSensitiveFields, endpointSecretKey, trafficSource }: CreateNotificationSettingParams): Promise<{
+export async function createNotificationSetting(
+  config: ClientConfig,
+  {
+    description,
+    type: type_,
+    destination,
+    subscribedEvents,
+    id,
+    active,
+    apiVersion,
+    includeSensitiveFields,
+    endpointSecretKey,
+    trafficSource,
+  }: CreateNotificationSettingParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a notification destination.
    */
@@ -119,25 +144,30 @@ export async function createNotificationSetting({ description, type: type_, dest
   }
 
   if (endpointSecretKey != null) {
-    validatePattern("endpoint_secret_key", endpointSecretKey, "^pdl_ntfset_[a-zA-Z0-9]{26}_[a-zA-Z0-9]{32}$");
+    validatePattern(
+      "endpoint_secret_key",
+      endpointSecretKey,
+      "^pdl_ntfset_[a-zA-Z0-9]{26}_[a-zA-Z0-9]{32}$",
+    );
   }
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents a notification destination.
-   */
-  data: NotificationSetting;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a notification destination.
+     */
+    data: NotificationSetting;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "POST",
     path: `/notification-settings`,
     operationId: "createNotificationSetting",
+    responseDecoder: "json",
     body: {
       description,
-      type: type_,
+      ["type"]: type_,
       destination,
       subscribed_events: subscribedEvents,
       id,
@@ -147,6 +177,8 @@ export async function createNotificationSetting({ description, type: type_, dest
       endpoint_secret_key: endpointSecretKey,
       traffic_source: trafficSource,
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -163,7 +195,11 @@ export interface GetNotificationSettingParams {
  * @param notificationSettingId - Paddle ID of the notification setting entity
  *   (notification destination) to work with.
  */
-export async function getNotificationSetting({ notificationSettingId }: GetNotificationSettingParams): Promise<{
+export async function getNotificationSetting(
+  config: ClientConfig,
+  { notificationSettingId }: GetNotificationSettingParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a notification destination.
    */
@@ -174,18 +210,21 @@ export async function getNotificationSetting({ notificationSettingId }: GetNotif
   meta: Meta;
 }> {
   const _resp = await sdkRequest<{
-  /**
-   * Represents a notification destination.
-   */
-  data: NotificationSetting;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a notification destination.
+     */
+    data: NotificationSetting;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "GET",
-    path: `/notification-settings/${encodeURIComponent(String(notificationSettingId))}`,
+    path: `/notification-settings/${encodePathSegment(notificationSettingId)}`,
     operationId: "getNotificationSetting",
+    responseDecoder: "json",
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -197,13 +236,7 @@ export type UpdateNotificationSettingParams = NotificationSettingUpdate & {
 /**
  * Update a notification setting
  *
- * Updates a notification setting (notification destination) using its ID. When
- * updating subscribed events, send the complete list of event types that you'd
- * like to subscribe to — including existing event types. If you omit event types,
- * they're removed from the notification setting. You only need to pass an event
- * type name. Paddle responds with the full event type object for each event type.
- * If successful, your response includes a copy of the updated notification setting
- * entity.
+ * Updates a notification setting (notification destination) using its ID. When updating subscribed events, send the complete list of event types that you'd like to subscribe to — including existing event types. If you omit event types, they're removed from the notification setting. You only need to pass an event type name. Paddle responds with the full event type object for each event type. If successful, your response includes a copy of the updated notification setting entity.
  *
  * @param notificationSettingId - Paddle ID of the notification setting entity
  *   (notification destination) to work with.
@@ -223,7 +256,20 @@ export type UpdateNotificationSettingParams = NotificationSettingUpdate & {
  * @param trafficSource - Whether Paddle should deliver real platform events,
  *   simulation events or both to this notification destination.
  */
-export async function updateNotificationSetting({ notificationSettingId, description, destination, active, apiVersion, includeSensitiveFields, subscribedEvents, trafficSource }: UpdateNotificationSettingParams): Promise<{
+export async function updateNotificationSetting(
+  config: ClientConfig,
+  {
+    notificationSettingId,
+    description,
+    destination,
+    active,
+    apiVersion,
+    includeSensitiveFields,
+    subscribedEvents,
+    trafficSource,
+  }: UpdateNotificationSettingParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a notification destination.
    */
@@ -246,18 +292,19 @@ export async function updateNotificationSetting({ notificationSettingId, descrip
   }
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents a notification destination.
-   */
-  data: NotificationSetting;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a notification destination.
+     */
+    data: NotificationSetting;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "PATCH",
-    path: `/notification-settings/${encodeURIComponent(String(notificationSettingId))}`,
+    path: `/notification-settings/${encodePathSegment(notificationSettingId)}`,
     operationId: "updateNotificationSetting",
+    responseDecoder: "json",
     body: {
       description,
       destination,
@@ -267,6 +314,8 @@ export async function updateNotificationSetting({ notificationSettingId, descrip
       subscribed_events: subscribedEvents,
       traffic_source: trafficSource,
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -278,22 +327,84 @@ export interface DeleteNotificationSettingParams {
 /**
  * Delete a notification setting
  *
- * Deletes a notification setting (notification destination) using its ID. When you
- * delete a notification setting, it's permanently removed from your account.
- * Paddle stops sending events to your destination, and you'll lose access to all
- * the logs for this notification setting. There's no way to recover a deleted
- * notification setting. Deactivate a notification setting using the update
- * notification setting operation if you'll need access to the logs or want to
- * reactivate later on.
+ * Deletes a notification setting (notification destination) using its ID. When you delete a notification setting, it's permanently removed from your account. Paddle stops sending events to your destination, and you'll lose access to all the logs for this notification setting. There's no way to recover a deleted notification setting. Deactivate a notification setting using the update notification setting operation if you'll need access to the logs or want to reactivate later on.
  *
  * @param notificationSettingId - Paddle ID of the notification setting entity
  *   (notification destination) to work with.
  */
-export async function deleteNotificationSetting({ notificationSettingId }: DeleteNotificationSettingParams): Promise<any> {
-  const _resp = await sdkRequest({
+export async function deleteNotificationSetting(
+  config: ClientConfig,
+  { notificationSettingId }: DeleteNotificationSettingParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<void> {
+  const _resp = await sdkRequest<void>({
     method: "DELETE",
-    path: `/notification-settings/${encodeURIComponent(String(notificationSettingId))}`,
+    path: `/notification-settings/${encodePathSegment(notificationSettingId)}`,
     operationId: "deleteNotificationSetting",
+    responseDecoder: "empty",
+    config,
+    signal: requestOptions?.signal,
   });
-  return _resp.data;
+  void _resp.data;
+  return;
+}
+
+export class NotificationSettingsNamespace {
+  constructor(private readonly _config: ClientConfig) {}
+
+  /**
+   * List notification settings
+   *
+   * Returns a paginated list of notification settings (notification destinations).
+   */
+  list(
+    params: ListNotificationSettingsParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listNotificationSettings> {
+    return listNotificationSettings(this._config, params, requestOptions);
+  }
+  /**
+   * Create a notification setting
+   *
+   * Creates a new notification setting (notification destination). Pass an array of event type names to `subscribed_events` to say which events you'd like to subscribe to. Paddle responds with the full event type object for each event type. If successful, your response includes a copy of the new notification setting entity. Use the returned `endpoint_secret_key` for webhook signature verification.
+   */
+  create(
+    params: CreateNotificationSettingParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof createNotificationSetting> {
+    return createNotificationSetting(this._config, params, requestOptions);
+  }
+  /**
+   * Get a notification setting
+   *
+   * Returns a notification setting (notification destination) using its ID.
+   */
+  get(
+    params: GetNotificationSettingParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof getNotificationSetting> {
+    return getNotificationSetting(this._config, params, requestOptions);
+  }
+  /**
+   * Update a notification setting
+   *
+   * Updates a notification setting (notification destination) using its ID. When updating subscribed events, send the complete list of event types that you'd like to subscribe to — including existing event types. If you omit event types, they're removed from the notification setting. You only need to pass an event type name. Paddle responds with the full event type object for each event type. If successful, your response includes a copy of the updated notification setting entity.
+   */
+  update(
+    params: UpdateNotificationSettingParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof updateNotificationSetting> {
+    return updateNotificationSetting(this._config, params, requestOptions);
+  }
+  /**
+   * Delete a notification setting
+   *
+   * Deletes a notification setting (notification destination) using its ID. When you delete a notification setting, it's permanently removed from your account. Paddle stops sending events to your destination, and you'll lose access to all the logs for this notification setting. There's no way to recover a deleted notification setting. Deactivate a notification setting using the update notification setting operation if you'll need access to the logs or want to reactivate later on.
+   */
+  delete(
+    params: DeleteNotificationSettingParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof deleteNotificationSetting> {
+    return deleteNotificationSetting(this._config, params, requestOptions);
+  }
 }

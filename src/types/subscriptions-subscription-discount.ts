@@ -24,4 +24,4 @@ export interface SubscriptionDiscount {
   type: SubscriptionDiscountType;
 }
 
-export type SubscriptionDiscountType = "recurring" | "one-off";
+export type SubscriptionDiscountType = "recurring" | "one-off" | (string & {});

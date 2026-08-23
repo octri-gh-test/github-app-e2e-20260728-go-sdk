@@ -10,6 +10,9 @@ import type { TaxCategory } from "./shared-tax";
  * Represents a product entity.
  */
 export interface Product {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: ProductId;
   /**
    * Name of this product.
@@ -19,6 +22,9 @@ export interface Product {
    * Short description for this product.
    */
   description: string | null;
+  /**
+   * Required API value serialized in the `type` wire field.
+   */
   type: CatalogType;
   /**
    * Tax category for this product. Used for charging the correct rate of tax. Selected tax category must be enabled on your Paddle account.
@@ -32,12 +38,21 @@ export interface Product {
    * Your own structured key-value data.
    */
   customData: CustomData | null;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: Status;
   /**
    * Import information for this entity. `null` if this entity is not imported.
    */
   importMeta: ImportMeta | null;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
 }
 
@@ -62,6 +77,9 @@ export interface ProductPreview {
    * Short description for this product.
    */
   description: string | null;
+  /**
+   * Required API value serialized in the `type` wire field.
+   */
   type: CatalogType;
   /**
    * Tax category for this product. Used for charging the correct rate of tax. Selected tax category must be enabled on your Paddle account.
@@ -75,11 +93,20 @@ export interface ProductPreview {
    * Your own structured key-value data.
    */
   customData: CustomData | null;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: Status;
   /**
    * Import information for this entity. `null` if this entity is not imported.
    */
   importMeta: ImportMeta | null;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
 }

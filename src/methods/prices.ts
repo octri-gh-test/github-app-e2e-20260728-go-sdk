@@ -1,12 +1,18 @@
-import { PriceCreate, PriceIncludeEnum, PriceIncludes, PriceListIncludeEnum, PriceUpdate, PriceWithProductCollectionIncludes } from "../types/prices";
+import {
+  PriceCreate,
+  PriceIncludeEnum,
+  PriceIncludes,
+  PriceListIncludeEnum,
+  PriceUpdate,
+  PriceWithProductCollectionIncludes,
+} from "../types/prices";
 import { StatusQuery } from "../types/shared-status";
-import { Meta, PaginatedMeta, UnitPriceOverride } from "../types/shared";
-import { DurationInterval } from "../types/shared-duration";
+import { DurationInterval, Meta, PaginatedMeta } from "../types/shared";
 import { CatalogTypeQueryEnum } from "../types/shared-catalog";
-import { Money } from "../types/shared-money";
 import { Price } from "../types/shared-price";
-import { sdkRequest, toWire } from "../client";
-import { validateEnum, validateItems, validateLength, validatePattern, validateRange } from "../validation";
+import type { ClientConfig } from "../client";
+import { encodePathSegment, queryValue, sdkRequest, serializeHeaders, toWire } from "../client";
+import { validateItems, validateLength, validatePattern, validateRange } from "../validation";
 
 export interface ListPricesParams {
   id?: string[];
@@ -20,15 +26,13 @@ export interface ListPricesParams {
   billingCycleInterval?: DurationInterval;
   billingCycleFrequency?: number;
   type?: CatalogTypeQueryEnum;
+  skipCount?: string;
 }
 
 /**
  * List prices
  *
- * Returns a paginated list of prices. Use the query parameters to page through
- * results. By default, Paddle returns prices that are `active`. Use the `status`
- * query parameter to return prices that are archived. Use the `include` parameter
- * to include the related product entity in the response.
+ * Returns a paginated list of prices. Use the query parameters to page through results. By default, Paddle returns prices that are `active`. Use the `status` query parameter to return prices that are archived. Use the `include` parameter to include the related product entity in the response.
  *
  * @param id - Return only the IDs specified. Use a comma-separated list to get
  *   multiple entities.
@@ -56,8 +60,28 @@ export interface ListPricesParams {
  * @param billingCycleFrequency - Return entities where the price billing cycle
  *   frequency matches this value.
  * @param type_ - Return items that match the specified type.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listPrices({ id, after, perPage, include, orderBy, productId, status, recurring, billingCycleInterval, billingCycleFrequency, type: type_ }: ListPricesParams): Promise<{
+export async function listPrices(
+  config: ClientConfig,
+  {
+    id,
+    after,
+    perPage,
+    include,
+    orderBy,
+    productId,
+    status,
+    recurring,
+    billingCycleInterval,
+    billingCycleFrequency,
+    type: type_,
+    skipCount,
+  }: ListPricesParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: PriceIncludes[];
   /**
    * Information about this response.
@@ -68,56 +92,47 @@ export async function listPrices({ id, after, perPage, include, orderBy, product
     validateRange("per_page", perPage, { max: 200 });
   }
 
-  if (billingCycleInterval != null) {
-    validateEnum("billing_cycle.interval", billingCycleInterval, ["day", "week", "month", "year"] as const);
-  }
-
   if (billingCycleFrequency != null) {
     validateRange("billing_cycle.frequency", billingCycleFrequency, { min: 1 });
   }
 
-  if (type_ != null) {
-    validateEnum("type", type_, ["custom", "standard"] as const);
-  }
-
   const _resp = await sdkRequest<{
-  data: PriceIncludes[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: PriceIncludes[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
     path: `/prices`,
     operationId: "listPrices",
+    responseDecoder: "json",
     query: {
-      "id": id,
-      "after": after,
-      "per_page": perPage,
-      "include": include,
-      "order_by": orderBy,
-      "product_id": productId,
-      "status": status,
-      "recurring": recurring,
-      "billing_cycle.interval": billingCycleInterval,
-      "billing_cycle.frequency": billingCycleFrequency,
-      "type": type_,
+      id: queryValue(id, "form", false),
+      after: queryValue(after, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      include: queryValue(include, "form", false),
+      order_by: queryValue(orderBy, "form", false),
+      product_id: queryValue(productId, "form", false),
+      status: queryValue(status, "form", false),
+      recurring: queryValue(recurring, "form", false),
+      "billing_cycle.interval": queryValue(billingCycleInterval, "form", false),
+      "billing_cycle.frequency": queryValue(billingCycleFrequency, "form", false),
+      type: queryValue(type_, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
 
-export type CreatePriceParams = PriceCreate & {};
+export type CreatePriceParams = PriceCreate;
 
 /**
  * Create a price
  *
- * Creates a new price. Prices describe how you charge for products. You must
- * include a `product_id` in your request to relate this price to a product. If you
- * omit the `quantity` object, Paddle automatically sets a minimum of `1` and a
- * maximum of `100` for you. This means the most units that a customer can buy is
- * 100. Set a quantity if you'd like to offer a different amount. If successful,
- * your response includes a copy of the new price entity.
+ * Creates a new price. Prices describe how you charge for products. You must include a `product_id` in your request to relate this price to a product. If you omit the `quantity` object, Paddle automatically sets a minimum of `1` and a maximum of `100` for you. This means the most units that a customer can buy is 100. Set a quantity if you'd like to offer a different amount. If successful, your response includes a copy of the new price entity.
  *
  * @param description - Internal description for this price, not shown to
  *   customers. Typically notes for your team.
@@ -125,9 +140,11 @@ export type CreatePriceParams = PriceCreate & {};
  *   with `pro_`.
  * @param unitPrice - Base price. This price applies to all customers, except for
  *   customers located in countries where you have `unit_price_overrides`.
+ * @param id - Optional API value serialized in the `id` wire field.
  * @param type_ - Type of item. Standard items are considered part of your
  *   catalog and are shown in the Paddle dashboard. If omitted, defaults to
  *   `standard`.
+ * @param name - Optional API value serialized in the `name` wire field.
  * @param billingCycle - How often this price should be charged. `null` if price
  *   is non-recurring (one-time). If omitted, defaults to `null`.
  * @param trialPeriod - Trial period for the product related to this price. The
@@ -145,7 +162,25 @@ export type CreatePriceParams = PriceCreate & {};
  * @param importMeta - Import information for this entity. `null` if this entity
  *   is not imported.
  */
-export async function createPrice({ description, productId, unitPrice, id, type: type_, name, billingCycle, trialPeriod, taxMode, unitPriceOverrides, quantity, customData, importMeta }: CreatePriceParams): Promise<{
+export async function createPrice(
+  config: ClientConfig,
+  {
+    description,
+    productId,
+    unitPrice,
+    id,
+    type: type_,
+    name,
+    billingCycle,
+    trialPeriod,
+    taxMode,
+    unitPriceOverrides,
+    quantity,
+    customData,
+    importMeta,
+  }: CreatePriceParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a price entity.
    */
@@ -163,33 +198,36 @@ export async function createPrice({ description, productId, unitPrice, id, type:
   }
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents a price entity.
-   */
-  data: Price;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a price entity.
+     */
+    data: Price;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "POST",
     path: `/prices`,
     operationId: "createPrice",
+    responseDecoder: "json",
     body: {
       description,
       product_id: productId,
       unit_price: toWire(unitPrice, "Money"),
       id,
-      type: type_,
+      ["type"]: type_,
       name,
       billing_cycle: billingCycle,
-      trial_period: trialPeriod,
+      trial_period: toWire(trialPeriod, "PriceTrialDurationCreate"),
       tax_mode: taxMode,
       unit_price_overrides: toWire(unitPriceOverrides, "UnitPriceOverride"),
       quantity,
       custom_data: customData,
-      import_meta: importMeta,
+      import_meta: toWire(importMeta, "ImportMeta"),
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -202,13 +240,16 @@ export interface GetPriceParams {
 /**
  * Get a price
  *
- * Returns a price using its ID. Use the `include` parameter to include the related
- * product entity in the response.
+ * Returns a price using its ID. Use the `include` parameter to include the related product entity in the response.
  *
  * @param priceId - Paddle ID of the price entity to work with.
  * @param include - Include related entities in the response.
  */
-export async function getPrice({ priceId, include }: GetPriceParams): Promise<{
+export async function getPrice(
+  config: ClientConfig,
+  { priceId, include }: GetPriceParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a price entity with included entities, including product collections.
    */
@@ -219,21 +260,24 @@ export async function getPrice({ priceId, include }: GetPriceParams): Promise<{
   meta: Meta;
 }> {
   const _resp = await sdkRequest<{
-  /**
-   * Represents a price entity with included entities, including product collections.
-   */
-  data: PriceWithProductCollectionIncludes;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a price entity with included entities, including product collections.
+     */
+    data: PriceWithProductCollectionIncludes;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "GET",
-    path: `/prices/${encodeURIComponent(String(priceId))}`,
+    path: `/prices/${encodePathSegment(priceId)}`,
     operationId: "getPrice",
+    responseDecoder: "json",
     query: {
-      "include": include,
+      include: queryValue(include, "form", false),
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -245,17 +289,19 @@ export type UpdatePriceParams = PriceUpdate & {
 /**
  * Update a price
  *
- * Updates a price using its ID. If successful, your response includes a copy of
- * the updated price entity.
+ * Updates a price using its ID. If successful, your response includes a copy of the updated price entity.
  *
  * @param priceId - Paddle ID of the price entity to work with.
  * @param description - Internal description for this price, not shown to
  *   customers. Typically notes for your team.
+ * @param type_ - Optional API value serialized in the `type` wire field.
+ * @param name - Optional API value serialized in the `name` wire field.
  * @param billingCycle - How often this price should be charged. `null` if price
  *   is non-recurring (one-time).
  * @param trialPeriod - Trial period for the product related to this price. The
  *   billing cycle begins once the trial period is over. `null` for no trial
  *   period. Requires `billing_cycle`.
+ * @param taxMode - Optional API value serialized in the `tax_mode` wire field.
  * @param unitPrice - Base price. This price applies to all customers, except for
  *   customers located in countries where you have `unit_price_overrides`.
  * @param unitPriceOverrides - List of unit price overrides. Use to override the
@@ -266,7 +312,24 @@ export type UpdatePriceParams = PriceUpdate & {
  * @param status - Whether this entity can be used in Paddle.
  * @param customData - Your own structured key-value data.
  */
-export async function updatePrice({ priceId, description, type: type_, name, billingCycle, trialPeriod, taxMode, unitPrice, unitPriceOverrides, quantity, status, customData }: UpdatePriceParams): Promise<{
+export async function updatePrice(
+  config: ClientConfig,
+  {
+    priceId,
+    description,
+    type: type_,
+    name,
+    billingCycle,
+    trialPeriod,
+    taxMode,
+    unitPrice,
+    unitPriceOverrides,
+    quantity,
+    status,
+    customData,
+  }: UpdatePriceParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a price entity.
    */
@@ -285,29 +348,26 @@ export async function updatePrice({ priceId, description, type: type_, name, bil
     validateItems("unit_price_overrides", unitPriceOverrides, { max: 250 });
   }
 
-  if (status != null) {
-    validateEnum("status", status, ["active", "archived"] as const);
-  }
-
   const _resp = await sdkRequest<{
-  /**
-   * Represents a price entity.
-   */
-  data: Price;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a price entity.
+     */
+    data: Price;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "PATCH",
-    path: `/prices/${encodeURIComponent(String(priceId))}`,
+    path: `/prices/${encodePathSegment(priceId)}`,
     operationId: "updatePrice",
+    responseDecoder: "json",
     body: {
       description,
-      type: type_,
+      ["type"]: type_,
       name,
       billing_cycle: billingCycle,
-      trial_period: trialPeriod,
+      trial_period: toWire(trialPeriod, "PriceTrialDurationUpdate"),
       tax_mode: taxMode,
       unit_price: toWire(unitPrice, "Money"),
       unit_price_overrides: toWire(unitPriceOverrides, "UnitPriceOverride"),
@@ -315,6 +375,57 @@ export async function updatePrice({ priceId, description, type: type_, name, bil
       status,
       custom_data: customData,
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
+}
+
+export class PricesNamespace {
+  constructor(private readonly _config: ClientConfig) {}
+
+  /**
+   * List prices
+   *
+   * Returns a paginated list of prices. Use the query parameters to page through results. By default, Paddle returns prices that are `active`. Use the `status` query parameter to return prices that are archived. Use the `include` parameter to include the related product entity in the response.
+   */
+  list(
+    params: ListPricesParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listPrices> {
+    return listPrices(this._config, params, requestOptions);
+  }
+  /**
+   * Create a price
+   *
+   * Creates a new price. Prices describe how you charge for products. You must include a `product_id` in your request to relate this price to a product. If you omit the `quantity` object, Paddle automatically sets a minimum of `1` and a maximum of `100` for you. This means the most units that a customer can buy is 100. Set a quantity if you'd like to offer a different amount. If successful, your response includes a copy of the new price entity.
+   */
+  create(
+    params: CreatePriceParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof createPrice> {
+    return createPrice(this._config, params, requestOptions);
+  }
+  /**
+   * Get a price
+   *
+   * Returns a price using its ID. Use the `include` parameter to include the related product entity in the response.
+   */
+  get(
+    params: GetPriceParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof getPrice> {
+    return getPrice(this._config, params, requestOptions);
+  }
+  /**
+   * Update a price
+   *
+   * Updates a price using its ID. If successful, your response includes a copy of the updated price entity.
+   */
+  update(
+    params: UpdatePriceParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof updatePrice> {
+    return updatePrice(this._config, params, requestOptions);
+  }
 }

@@ -1,8 +1,19 @@
 import type { SubscriptionId } from "./shared";
 
-import type { SimulationConfigEntitiesSubscriptionCreation, SimulationConfigEntitiesSubscriptionCreationItems, SimulationConfigEntitiesSubscriptionCreationNoPrices, SimulationConfigEntitiesSubscriptionCreationTransaction } from "./simulations-simulation-config-entities";
+import type {
+  SimulationConfigEntitiesSubscriptionCreation,
+  SimulationConfigEntitiesSubscriptionCreationItems,
+  SimulationConfigEntitiesSubscriptionCreationNoPrices,
+  SimulationConfigEntitiesSubscriptionCreationTransaction,
+} from "./simulations-simulation-config-entities";
 
-import type { SimulationConfigOptionsPayment, SimulationConfigOptionsPaymentFailed, SimulationConfigOptionsPaymentRecoveredExisting, SimulationConfigOptionsPaymentRecoveredUpdated, SimulationConfigOptionsPaymentSuccess } from "./simulations-simulation-config-options";
+import type {
+  SimulationConfigOptionsPayment,
+  SimulationConfigOptionsPaymentFailed,
+  SimulationConfigOptionsPaymentRecoveredExisting,
+  SimulationConfigOptionsPaymentRecoveredUpdated,
+  SimulationConfigOptionsPaymentSuccess,
+} from "./simulations-simulation-config-options";
 
 /**
  * Configuration for subscription canceled simulations.
@@ -40,9 +51,21 @@ export interface SimulationConfigSubscriptionCancellationCreate {
    * Configuration for subscription canceled simulations.
    */
   subscriptionCancellation?: SimulationConfigSubscriptionCancellationConfigCreate;
+  /**
+   * Optional `null` value serialized in the `subscription_creation` wire field.
+   */
   subscriptionCreation?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_pause` wire field.
+   */
   subscriptionPause?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_renewal` wire field.
+   */
   subscriptionRenewal?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_resume` wire field.
+   */
   subscriptionResume?: null;
 }
 
@@ -94,7 +117,10 @@ export interface SimulationConfigSubscriptionCancellationOptionsCreate {
   hasPastDueTransaction?: boolean;
 }
 
-export type SimulationConfigSubscriptionCancellationOptionsEffectiveFrom = "next_billing_period" | "immediately";
+export type SimulationConfigSubscriptionCancellationOptionsEffectiveFrom =
+  | "next_billing_period"
+  | "immediately"
+  | (string & {});
 
 /**
  * Configuration for subscription creation simulations.
@@ -118,9 +144,21 @@ export interface SimulationConfigSubscriptionCreationCreate {
    * Configuration for subscription creation simulations.
    */
   subscriptionCreation?: SimulationConfigSubscriptionCreationCreateSubscriptionCreation;
+  /**
+   * Optional `null` value serialized in the `subscription_cancellation` wire field.
+   */
   subscriptionCancellation?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_pause` wire field.
+   */
   subscriptionPause?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_renewal` wire field.
+   */
   subscriptionRenewal?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_resume` wire field.
+   */
   subscriptionResume?: null;
 }
 
@@ -131,7 +169,10 @@ export interface SimulationConfigSubscriptionCreationCreateSubscriptionCreation 
   /**
    * Adds details of existing Paddle entities to webhook payloads sent in the simulation.
    */
-  entities?: SimulationConfigEntitiesSubscriptionCreationNoPrices | SimulationConfigEntitiesSubscriptionCreationItems | SimulationConfigEntitiesSubscriptionCreationTransaction;
+  entities?:
+    | SimulationConfigEntitiesSubscriptionCreationNoPrices
+    | SimulationConfigEntitiesSubscriptionCreationItems
+    | SimulationConfigEntitiesSubscriptionCreationTransaction;
   /**
    * Options that determine which webhooks are sent as part of a simulation.
    */
@@ -156,7 +197,11 @@ export interface SimulationConfigSubscriptionCreationOptions {
   discountSimulatedAs: SimulationConfigSubscriptionCreationOptionsDiscountSimulatedAs;
 }
 
-export type SimulationConfigSubscriptionCreationOptionsBusinessSimulatedAs = "not_provided" | "new" | "existing_details_prefilled";
+export type SimulationConfigSubscriptionCreationOptionsBusinessSimulatedAs =
+  | "not_provided"
+  | "new"
+  | "existing_details_prefilled"
+  | (string & {});
 
 /**
  * Options to configure subscription creation simulations.
@@ -176,9 +221,17 @@ export interface SimulationConfigSubscriptionCreationOptionsCreate {
   discountSimulatedAs?: SimulationConfigSubscriptionCreationOptionsDiscountSimulatedAs;
 }
 
-export type SimulationConfigSubscriptionCreationOptionsCustomerSimulatedAs = "new" | "existing_email_matched" | "existing_details_prefilled";
+export type SimulationConfigSubscriptionCreationOptionsCustomerSimulatedAs =
+  | "new"
+  | "existing_email_matched"
+  | "existing_details_prefilled"
+  | (string & {});
 
-export type SimulationConfigSubscriptionCreationOptionsDiscountSimulatedAs = "not_provided" | "prefilled" | "entered_by_customer";
+export type SimulationConfigSubscriptionCreationOptionsDiscountSimulatedAs =
+  | "not_provided"
+  | "prefilled"
+  | "entered_by_customer"
+  | (string & {});
 
 /**
  * Configuration for subscription paused simulations.
@@ -216,9 +269,21 @@ export interface SimulationConfigSubscriptionPauseCreate {
    * Configuration for subscription paused simulations.
    */
   subscriptionPause?: SimulationConfigSubscriptionPauseConfigCreate;
+  /**
+   * Optional `null` value serialized in the `subscription_cancellation` wire field.
+   */
   subscriptionCancellation?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_creation` wire field.
+   */
   subscriptionCreation?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_renewal` wire field.
+   */
   subscriptionRenewal?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_resume` wire field.
+   */
   subscriptionResume?: null;
 }
 
@@ -270,7 +335,10 @@ export interface SimulationConfigSubscriptionPauseOptionsConfigCreate {
   hasPastDueTransaction?: boolean;
 }
 
-export type SimulationConfigSubscriptionPauseOptionsEffectiveFrom = "next_billing_period" | "immediately";
+export type SimulationConfigSubscriptionPauseOptionsEffectiveFrom =
+  | "next_billing_period"
+  | "immediately"
+  | (string & {});
 
 /**
  * Configuration for subscription renewed simulations.
@@ -294,9 +362,21 @@ export interface SimulationConfigSubscriptionRenewalCreate {
    * Configuration for subscription renewed simulations.
    */
   subscriptionRenewal?: SimulationConfigSubscriptionRenewalCreateSubscriptionRenewal;
+  /**
+   * Optional `null` value serialized in the `subscription_cancellation` wire field.
+   */
   subscriptionCancellation?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_creation` wire field.
+   */
   subscriptionCreation?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_pause` wire field.
+   */
   subscriptionPause?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_resume` wire field.
+   */
   subscriptionResume?: null;
 }
 
@@ -311,7 +391,11 @@ export interface SimulationConfigSubscriptionRenewalCreateSubscriptionRenewal {
   /**
    * Options that determine which webhooks are sent as part of a simulation.
    */
-  options?: SimulationConfigOptionsPaymentSuccess | SimulationConfigOptionsPaymentFailed | SimulationConfigOptionsPaymentRecoveredExisting | SimulationConfigOptionsPaymentRecoveredUpdated;
+  options?:
+    | SimulationConfigOptionsPaymentSuccess
+    | SimulationConfigOptionsPaymentFailed
+    | SimulationConfigOptionsPaymentRecoveredExisting
+    | SimulationConfigOptionsPaymentRecoveredUpdated;
 }
 
 /**
@@ -356,9 +440,21 @@ export interface SimulationConfigSubscriptionResumeCreate {
    * Configuration for subscription resumed simulations.
    */
   subscriptionResume?: SimulationConfigSubscriptionResumeCreateSubscriptionResume;
+  /**
+   * Optional `null` value serialized in the `subscription_cancellation` wire field.
+   */
   subscriptionCancellation?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_creation` wire field.
+   */
   subscriptionCreation?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_pause` wire field.
+   */
   subscriptionPause?: null;
+  /**
+   * Optional `null` value serialized in the `subscription_renewal` wire field.
+   */
   subscriptionRenewal?: null;
 }
 
@@ -373,7 +469,11 @@ export interface SimulationConfigSubscriptionResumeCreateSubscriptionResume {
   /**
    * Options that determine which webhooks are sent as part of a simulation.
    */
-  options?: SimulationConfigOptionsPaymentSuccess | SimulationConfigOptionsPaymentFailed | SimulationConfigOptionsPaymentRecoveredExisting | SimulationConfigOptionsPaymentRecoveredUpdated;
+  options?:
+    | SimulationConfigOptionsPaymentSuccess
+    | SimulationConfigOptionsPaymentFailed
+    | SimulationConfigOptionsPaymentRecoveredExisting
+    | SimulationConfigOptionsPaymentRecoveredUpdated;
 }
 
 /**

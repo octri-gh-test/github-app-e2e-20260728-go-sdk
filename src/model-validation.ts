@@ -1,0 +1,3933 @@
+import { SdkValidationError } from "./errors";
+
+import {
+  validateDate,
+  validateDateTime,
+  validateEmail,
+  validateItems,
+  validateLength,
+  validatePattern,
+  validateRange,
+  validateUri,
+} from "./validation";
+
+type RuntimeRecord = Record<string, unknown>;
+
+interface RuntimeSchema {
+  ref?: string;
+  type?: string | readonly string[];
+  nullable?: boolean;
+  enum?: readonly unknown[];
+  required?: readonly string[];
+  properties?: Readonly<Record<string, RuntimeSchema>>;
+  items?: RuntimeSchema;
+  additionalProperties?: RuntimeSchema;
+  oneOf?: readonly RuntimeSchema[];
+  anyOf?: readonly RuntimeSchema[];
+  allOf?: readonly RuntimeSchema[];
+  minimum?: number;
+  maximum?: number;
+  exclusiveMinimum?: number | boolean;
+  exclusiveMaximum?: number | boolean;
+  multipleOf?: number;
+  minLength?: number;
+  maxLength?: number;
+  minItems?: number;
+  maxItems?: number;
+  pattern?: string;
+  format?: "email" | "uri" | "uuid" | "date" | "date-time";
+}
+
+const modelSchemas: Readonly<Record<string, RuntimeSchema>> = {
+  CreatedAt: { type: "string", format: "date-time" },
+  UpdatedAt: { type: "string", format: "date-time" },
+  CountryCode: { oneOf: [{ ref: "CountryCodeSupported" }] },
+  Meta: { type: "object", required: ["requestId"] },
+  ErrorItem: { type: "object", required: ["field", "message"] },
+  ApiError: {
+    type: "object",
+    required: ["type", "code", "detail", "documentationUrl"],
+    properties: {
+      type: { allOf: [{ ref: "ErrorResponseType" }] },
+      documentationUrl: { type: "string", format: "uri" },
+      errors: { type: "array", items: { ref: "ErrorItem" } },
+    },
+  },
+  ErrorResponse: {
+    type: "object",
+    required: ["error", "meta"],
+    properties: { error: { allOf: [{ ref: "ApiError" }] }, meta: { ref: "Meta" } },
+  },
+  Name: { type: "string", maxLength: 1024 },
+  Email: { type: "string", minLength: 1, maxLength: 320, format: "email" },
+  AddressId: { type: "string", pattern: "^add_[a-z\\d]{26}$" },
+  ExternalId: { type: "string", minLength: 1, maxLength: 200 },
+  ImportMeta: {
+    type: "object",
+    required: ["importedFrom"],
+    properties: {
+      externalId: { ref: "ExternalId" },
+      importedFrom: { type: "string", minLength: 1, maxLength: 200 },
+    },
+  },
+  AddressCreate: {
+    type: "object",
+    required: ["countryCode"],
+    properties: {
+      id: { allOf: [{ ref: "AddressId" }] },
+      description: { type: "string", nullable: true, maxLength: 1024 },
+      firstLine: { type: "string", nullable: true, maxLength: 1024 },
+      secondLine: { type: "string", nullable: true, maxLength: 1024 },
+      city: { type: "string", nullable: true, maxLength: 200 },
+      postalCode: { type: "string", nullable: true, maxLength: 200 },
+      region: { type: "string", nullable: true, maxLength: 200 },
+      countryCode: { allOf: [{ ref: "CountryCode" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  CustomerId: { type: "string", pattern: "^ctm_[a-z\\d]{26}$" },
+  AddressDescription: { type: "string", maxLength: 1024 },
+  AddressFirstLine: { type: "string", maxLength: 1024 },
+  AddressSecondLine: { type: "string", maxLength: 1024 },
+  AddressCity: { type: "string", maxLength: 200 },
+  AddressPostalCode: { type: "string", maxLength: 200 },
+  AddressRegion: { type: "string", maxLength: 200 },
+  Address: {
+    type: "object",
+    required: [
+      "id",
+      "customerId",
+      "description",
+      "firstLine",
+      "secondLine",
+      "city",
+      "postalCode",
+      "region",
+      "countryCode",
+      "customData",
+      "status",
+      "createdAt",
+      "updatedAt",
+      "importMeta",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "AddressId" }] },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      description: { ref: "AddressDescription" },
+      firstLine: { ref: "AddressFirstLine" },
+      secondLine: { ref: "AddressSecondLine" },
+      city: { ref: "AddressCity" },
+      postalCode: { ref: "AddressPostalCode" },
+      region: { ref: "AddressRegion" },
+      countryCode: { allOf: [{ ref: "CountryCode" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  Pagination: {
+    type: "object",
+    required: ["perPage", "next", "hasMore"],
+    properties: { next: { type: "string", format: "uri" } },
+  },
+  PaginatedMeta: {
+    type: "object",
+    required: ["requestId", "pagination"],
+    properties: { pagination: { ref: "Pagination" } },
+  },
+  AddressUpdate: {
+    type: "object",
+    properties: {
+      description: { type: "string", nullable: true, maxLength: 1024 },
+      firstLine: { type: "string", nullable: true, maxLength: 1024 },
+      secondLine: { type: "string", nullable: true, maxLength: 1024 },
+      city: { type: "string", nullable: true, maxLength: 200 },
+      postalCode: { type: "string", nullable: true, maxLength: 200 },
+      region: { type: "string", nullable: true, maxLength: 200 },
+      countryCode: { allOf: [{ ref: "CountryCode" }] },
+      status: { ref: "Status" },
+    },
+  },
+  AdjustmentId: { type: "string", pattern: "^adj_[a-z\\d]{26}$" },
+  TransactionId: { type: "string", pattern: "^txn_[a-z\\d]{26}$" },
+  SubscriptionId: { type: "string", pattern: "^sub_[a-z\\d]{26}$" },
+  AdjustmentItemId: { type: "string", pattern: "^adjitm_[a-z\\d]{26}$" },
+  TransactionItemId: { type: "string", pattern: "^txnitm_[a-z\\d]{26}$" },
+  Timestamp: { type: "string", format: "date-time" },
+  TimePeriod: {
+    type: "object",
+    required: ["startsAt", "endsAt"],
+    properties: {
+      startsAt: { format: "date-time", allOf: [{ ref: "Timestamp" }] },
+      endsAt: { format: "date-time", allOf: [{ ref: "Timestamp" }] },
+    },
+  },
+  TransactionItemProration: {
+    type: "object",
+    required: ["rate", "billingPeriod"],
+    properties: { billingPeriod: { allOf: [{ ref: "TimePeriod" }] } },
+  },
+  AdjustmentItemTotals: { type: "object", required: ["subtotal", "tax", "total"] },
+  AdjustmentTotals: {
+    type: "object",
+    required: ["subtotal", "tax", "total", "fee", "earnings", "currencyCode"],
+    properties: { currencyCode: { allOf: [{ ref: "CurrencyCode" }] } },
+  },
+  AdjustmentPayoutTotalsChargebackFeeOriginal: {
+    type: "object",
+    required: ["amount", "currencyCode"],
+    properties: { currencyCode: { allOf: [{ ref: "CurrencyCodeChargeback" }] } },
+  },
+  AdjustmentPayoutTotalsChargebackFee: {
+    type: "object",
+    required: ["amount", "original"],
+    properties: { original: { ref: "AdjustmentPayoutTotalsChargebackFeeOriginal" } },
+  },
+  AdjustmentPayoutTotals: {
+    type: "object",
+    required: ["subtotal", "tax", "total", "fee", "retainedFee", "earnings", "currencyCode"],
+    properties: {
+      chargebackFee: { allOf: [{ ref: "AdjustmentPayoutTotalsChargebackFee" }] },
+      currencyCode: { allOf: [{ ref: "CurrencyCodePayout" }] },
+    },
+  },
+  AdjustmentTaxRatesUsedItemTotals: { type: "object", required: ["subtotal", "tax", "total"] },
+  AdjustmentTaxRatesUsed: {
+    type: "object",
+    required: ["taxRate", "totals"],
+    properties: { totals: { allOf: [{ ref: "AdjustmentTaxRatesUsedItemTotals" }] } },
+  },
+  Adjustment: {
+    type: "object",
+    required: [
+      "id",
+      "action",
+      "type",
+      "transactionId",
+      "subscriptionId",
+      "customerId",
+      "reason",
+      "currencyCode",
+      "status",
+      "items",
+      "totals",
+      "payoutTotals",
+      "taxRatesUsed",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "AdjustmentId" }] },
+      action: { ref: "AdjustmentAction" },
+      type: { allOf: [{ ref: "AdjustmentType" }] },
+      transactionId: { allOf: [{ ref: "TransactionId" }] },
+      subscriptionId: { ref: "SubscriptionId" },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      status: { allOf: [{ ref: "AdjustmentStatus" }] },
+      items: {
+        type: "array",
+        minItems: 1,
+        maxItems: 100,
+        items: {
+          type: "object",
+          required: ["id", "itemId", "type", "amount", "proration", "totals"],
+          properties: {
+            id: { allOf: [{ ref: "AdjustmentItemId" }] },
+            itemId: { allOf: [{ ref: "TransactionItemId" }] },
+            type: { allOf: [{ ref: "AdjustmentItemType" }] },
+            proration: { ref: "TransactionItemProration" },
+            totals: { allOf: [{ ref: "AdjustmentItemTotals" }] },
+          },
+        },
+      },
+      totals: { allOf: [{ ref: "AdjustmentTotals" }] },
+      payoutTotals: { ref: "AdjustmentPayoutTotals" },
+      taxRatesUsed: { type: "array", items: { ref: "AdjustmentTaxRatesUsed" } },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  AdjustmentItem: {
+    type: "object",
+    required: ["itemId", "type", "amount", "proration", "totals"],
+    properties: {
+      itemId: { allOf: [{ ref: "TransactionItemId" }] },
+      type: { allOf: [{ ref: "AdjustmentItemType" }] },
+      proration: { ref: "TransactionItemProration" },
+      totals: { allOf: [{ ref: "AdjustmentItemTotals" }] },
+    },
+  },
+  AdjustmentItemCreate: {
+    type: "object",
+    required: ["itemId", "type"],
+    properties: {
+      itemId: { allOf: [{ ref: "TransactionItemId" }] },
+      type: { allOf: [{ ref: "AdjustmentItemType" }] },
+    },
+  },
+  AdjustmentCreate: {
+    type: "object",
+    required: ["action", "transactionId", "reason"],
+    properties: {
+      action: { ref: "AdjustmentAction" },
+      type: { allOf: [{ ref: "AdjustmentType" }] },
+      taxMode: { allOf: [{ ref: "AdjustmentTaxMode" }] },
+      transactionId: { allOf: [{ ref: "TransactionId" }] },
+      reason: { type: "string", pattern: ".*\\S.*" },
+      items: {
+        type: "array",
+        nullable: true,
+        minItems: 1,
+        maxItems: 100,
+        items: { ref: "AdjustmentItemCreate" },
+      },
+    },
+  },
+  AdjustmentCreditNotePdf: { type: "object", required: ["url"] },
+  ImageUrl: { type: "string", minLength: 1, format: "uri" },
+  BusinessId: { type: "string", pattern: "^biz_[a-z\\d]{26}$" },
+  ContactsCreate: {
+    type: "object",
+    required: ["email"],
+    properties: { name: { allOf: [{ ref: "Name" }] }, email: { allOf: [{ ref: "Email" }] } },
+  },
+  BusinessCreate: {
+    type: "object",
+    required: ["name"],
+    properties: {
+      id: { allOf: [{ ref: "BusinessId" }] },
+      name: { minLength: 1, allOf: [{ ref: "Name" }] },
+      companyNumber: { type: "string", nullable: true, maxLength: 1024 },
+      taxIdentifier: { type: "string", nullable: true, maxLength: 1024 },
+      contacts: { type: "array", nullable: true, maxItems: 100, items: { ref: "ContactsCreate" } },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  BusinessContactsItem: {
+    type: "object",
+    required: ["name", "email"],
+    properties: { name: { allOf: [{ ref: "Name" }] }, email: { allOf: [{ ref: "Email" }] } },
+  },
+  Business: {
+    type: "object",
+    required: [
+      "id",
+      "customerId",
+      "name",
+      "companyNumber",
+      "taxIdentifier",
+      "status",
+      "contacts",
+      "createdAt",
+      "updatedAt",
+      "customData",
+      "importMeta",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "BusinessId" }] },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      name: { minLength: 1, allOf: [{ ref: "Name" }] },
+      companyNumber: { type: "string", nullable: true, maxLength: 1024 },
+      taxIdentifier: { type: "string", nullable: true, maxLength: 1024 },
+      status: { allOf: [{ ref: "Status" }] },
+      contacts: { type: "array", maxItems: 100, items: { ref: "BusinessContactsItem" } },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  BusinessUpdate: {
+    type: "object",
+    properties: {
+      name: { minLength: 1, allOf: [{ ref: "Name" }] },
+      companyNumber: { type: "string", nullable: true, maxLength: 1024 },
+      taxIdentifier: { type: "string", nullable: true, maxLength: 1024 },
+      status: { ref: "Status" },
+      contacts: { type: "array", nullable: true, maxItems: 100, items: { ref: "ContactsCreate" } },
+    },
+  },
+  CheckoutDomainId: { type: "string", pattern: "^chedom_[a-z\\d]{26}$" },
+  CheckoutDomainApplePayVerification: {
+    type: "object",
+    required: ["status"],
+    properties: { status: { ref: "CheckoutDomainPaymentMethodVerificationStatus" } },
+  },
+  CheckoutDomainPaymentMethodVerification: {
+    type: "object",
+    required: ["applePay"],
+    properties: { applePay: { ref: "CheckoutDomainApplePayVerification" } },
+  },
+  CheckoutDomain: {
+    type: "object",
+    required: ["id", "domain", "status", "paymentMethodVerification", "createdAt", "updatedAt"],
+    properties: {
+      id: { allOf: [{ ref: "CheckoutDomainId" }] },
+      status: { allOf: [{ ref: "CheckoutDomainApprovalStatus" }] },
+      paymentMethodVerification: { allOf: [{ ref: "CheckoutDomainPaymentMethodVerification" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  CheckoutDomainVerifyPaymentMethod: {
+    type: "object",
+    required: ["paymentMethod"],
+    properties: { paymentMethod: { ref: "CheckoutDomainPaymentMethod" } },
+  },
+  ClientTokenId: { type: "string", pattern: "^ctkn_[a-z\\d]{26}$" },
+  ClientTokenName: { type: "string", minLength: 1, maxLength: 150 },
+  ClientTokenDescription: { type: "string", minLength: 1, maxLength: 500 },
+  ClientToken: {
+    type: "object",
+    required: [
+      "id",
+      "token",
+      "name",
+      "description",
+      "status",
+      "revokedAt",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "ClientTokenId" }] },
+      name: { ref: "ClientTokenName" },
+      description: { ref: "ClientTokenDescription" },
+      status: { allOf: [{ ref: "ClientTokenStatus" }] },
+      revokedAt: { ref: "Timestamp" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  ClientTokenCreate: {
+    type: "object",
+    required: ["name"],
+    properties: {
+      name: { ref: "ClientTokenName" },
+      description: { ref: "ClientTokenDescription" },
+    },
+  },
+  ClientTokenUpdate: {
+    type: "object",
+    required: ["status"],
+    properties: { status: { allOf: [{ ref: "ClientTokenStatus" }] } },
+  },
+  EventId: { type: "string", pattern: "^evt_[a-z\\d]{26}$" },
+  TransactionOrigin: { oneOf: [{ ref: "PublicTransactionOrigin" }] },
+  DiscountId: { type: "string", pattern: "^dsc_[a-z\\d]{26}$" },
+  DiscountCode: { type: "string", minLength: 1, maxLength: 32, pattern: "^[a-zA-Z0-9]{1,32}$" },
+  BillingDetails: {
+    type: "object",
+    required: ["enableCheckout", "purchaseOrderNumber", "additionalInformation", "paymentTerms"],
+    properties: {
+      purchaseOrderNumber: { type: "string", maxLength: 100 },
+      additionalInformation: { type: "string", nullable: true, maxLength: 1500 },
+      paymentTerms: { allOf: [{ ref: "Duration2" }] },
+    },
+  },
+  PriceId: { type: "string", pattern: "^pri_[a-z\\d]{26}$" },
+  ProductId: { type: "string", pattern: "^pro_[a-z\\d]{26}$" },
+  PriceName: { type: "string", minLength: 1, maxLength: 150 },
+  MoneyOptionalCurrency: {
+    type: "object",
+    required: ["amount"],
+    properties: { currencyCode: { ref: "CurrencyCode" } },
+  },
+  PriceTrialUnitPriceOverride: {
+    type: "object",
+    required: ["countryCodes", "unitPrice"],
+    properties: {
+      countryCodes: { type: "array", minItems: 1, items: { ref: "CountryCode" } },
+      unitPrice: { allOf: [{ ref: "MoneyOptionalCurrency" }] },
+    },
+  },
+  PriceTrialDuration: {
+    type: "object",
+    required: ["interval", "frequency", "requiresPaymentMethod"],
+    properties: {
+      interval: { allOf: [{ ref: "DurationInterval" }] },
+      frequency: { type: "integer", minimum: 1 },
+      unitPrice: { ref: "MoneyOptionalCurrency" },
+      unitPriceOverrides: {
+        type: "array",
+        maxItems: 250,
+        items: { ref: "PriceTrialUnitPriceOverride" },
+      },
+    },
+  },
+  Money: {
+    type: "object",
+    required: ["amount", "currencyCode"],
+    properties: { currencyCode: { ref: "CurrencyCode" } },
+  },
+  UnitPriceOverride: {
+    type: "object",
+    required: ["countryCodes", "unitPrice"],
+    properties: {
+      countryCodes: { type: "array", minItems: 1, items: { ref: "CountryCode" } },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+    },
+  },
+  PriceQuantity: {
+    type: "object",
+    required: ["minimum", "maximum"],
+    properties: {
+      minimum: { type: "integer", minimum: 1, maximum: 999999999 },
+      maximum: { type: "integer", minimum: 1, maximum: 999999999 },
+    },
+  },
+  Totals: { type: "object", required: ["subtotal", "discount", "tax", "total"] },
+  TransactionDetailsTaxRatesUsedItem: {
+    type: "object",
+    required: ["taxRate", "totals"],
+    properties: { totals: { allOf: [{ ref: "Totals" }] } },
+  },
+  TransactionTotals: {
+    type: "object",
+    required: [
+      "subtotal",
+      "discount",
+      "tax",
+      "total",
+      "credit",
+      "creditToBalance",
+      "balance",
+      "grandTotal",
+      "grandTotalTax",
+      "fee",
+      "earnings",
+      "currencyCode",
+    ],
+    properties: { currencyCode: { allOf: [{ ref: "CurrencyCode" }] } },
+  },
+  TransactionTotalsAdjusted: {
+    type: "object",
+    required: [
+      "subtotal",
+      "tax",
+      "total",
+      "grandTotal",
+      "grandTotalTax",
+      "fee",
+      "retainedFee",
+      "earnings",
+      "currencyCode",
+    ],
+    properties: { currencyCode: { allOf: [{ ref: "CurrencyCode" }] } },
+  },
+  TransactionPayoutTotals: {
+    type: "object",
+    required: [
+      "subtotal",
+      "discount",
+      "tax",
+      "total",
+      "credit",
+      "creditToBalance",
+      "balance",
+      "grandTotal",
+      "grandTotalTax",
+      "fee",
+      "earnings",
+      "currencyCode",
+      "exchangeRate",
+      "feeRate",
+    ],
+    properties: { currencyCode: { allOf: [{ ref: "CurrencyCodePayout" }] } },
+  },
+  TransactionPayoutTotalsAdjustedChargebackFeeOriginal: {
+    type: "object",
+    required: ["amount", "currencyCode"],
+    properties: { currencyCode: { allOf: [{ ref: "CurrencyCodeChargeback" }] } },
+  },
+  TransactionPayoutTotalsAdjustedChargebackFee: {
+    type: "object",
+    required: ["amount", "original"],
+    properties: { original: { ref: "TransactionPayoutTotalsAdjustedChargebackFeeOriginal" } },
+  },
+  TransactionPayoutTotalsAdjusted: {
+    type: "object",
+    required: [
+      "subtotal",
+      "tax",
+      "total",
+      "fee",
+      "retainedFee",
+      "chargebackFee",
+      "earnings",
+      "currencyCode",
+      "exchangeRate",
+    ],
+    properties: {
+      chargebackFee: { allOf: [{ ref: "TransactionPayoutTotalsAdjustedChargebackFee" }] },
+      currencyCode: { allOf: [{ ref: "CurrencyCodePayout" }] },
+    },
+  },
+  ProductName: { type: "string", minLength: 1, maxLength: 200 },
+  EmptyString: { type: "string", minLength: 0, maxLength: 0 },
+  Product: {
+    type: "object",
+    required: [
+      "id",
+      "name",
+      "description",
+      "type",
+      "taxCategory",
+      "imageUrl",
+      "customData",
+      "status",
+      "importMeta",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "ProductId" }] },
+      name: { ref: "ProductName" },
+      description: { type: "string", nullable: true, maxLength: 2048 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      taxCategory: { ref: "TaxCategory" },
+      imageUrl: { anyOf: [{ ref: "ImageUrl" }, { ref: "EmptyString" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      importMeta: { ref: "ImportMeta" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  PaymentMethodId: { type: "string", pattern: "^paymtd_[a-z\\d]{26}$" },
+  KoreaLocalUnderlyingDetails: {
+    type: "object",
+    required: ["type"],
+    properties: { type: { allOf: [{ ref: "KoreaLocalUnderlyingPaymentMethodType" }] } },
+  },
+  UnderlyingDetails: {
+    type: "object",
+    required: ["koreaLocal"],
+    properties: { koreaLocal: { ref: "KoreaLocalUnderlyingDetails" } },
+  },
+  SouthKoreaLocalCard: { type: "object", properties: { type: { ref: "SouthKoreaLocalCardType" } } },
+  Card: {
+    type: "object",
+    required: ["type", "last4", "expiryMonth", "expiryYear", "cardholderName"],
+    properties: { type: { ref: "CardType" } },
+  },
+  TransactionPaypal: { type: "object", required: ["email", "reference"] },
+  MethodDetails: {
+    type: "object",
+    required: ["type", "underlyingDetails", "southKoreaLocalCard", "card", "paypal"],
+    properties: {
+      type: { ref: "TransactionPaymentMethodType" },
+      underlyingDetails: { ref: "UnderlyingDetails" },
+      southKoreaLocalCard: { ref: "SouthKoreaLocalCard" },
+      card: { ref: "Card" },
+      paypal: { ref: "TransactionPaypal" },
+    },
+  },
+  TransactionPaymentAttempt: {
+    type: "object",
+    required: [
+      "paymentAttemptId",
+      "storedPaymentMethodId",
+      "paymentMethodId",
+      "amount",
+      "status",
+      "errorCode",
+      "methodDetails",
+      "createdAt",
+      "capturedAt",
+    ],
+    properties: {
+      paymentMethodId: { ref: "PaymentMethodId" },
+      status: { ref: "PaymentAttemptStatus" },
+      errorCode: { ref: "ErrorCode" },
+      methodDetails: { ref: "MethodDetails" },
+      createdAt: { ref: "CreatedAt" },
+      capturedAt: { ref: "Timestamp" },
+    },
+  },
+  TransactionCheckout: {
+    type: "object",
+    required: ["url"],
+    properties: { url: { type: "string", nullable: true, minLength: 1, maxLength: 2048 } },
+  },
+  DiscountRestrictTo: { type: "string", pattern: "^(pri|pro)_[a-z\\d]{26}$" },
+  DiscountGroupId: { type: "string", pattern: "^dsg_[a-z\\d]{26}$" },
+  SavedAt: { type: "string", format: "date-time" },
+  PaddleId: { type: "string", pattern: "^[a-z]{3,10}_[a-z\\d]{26}$" },
+  SubscriptionDiscount: {
+    type: "object",
+    required: ["id", "startsAt", "endsAt", "type"],
+    properties: {
+      id: { ref: "DiscountId" },
+      startsAt: { ref: "Timestamp" },
+      endsAt: { ref: "Timestamp" },
+      type: { ref: "SubscriptionDiscountType" },
+    },
+  },
+  SubscriptionScheduledChange: {
+    type: "object",
+    required: ["action", "effectiveAt", "resumeAt"],
+    properties: {
+      action: { allOf: [{ ref: "SubscriptionScheduledChangeAction" }] },
+      effectiveAt: { allOf: [{ ref: "Timestamp" }] },
+      resumeAt: { ref: "Timestamp" },
+    },
+  },
+  SubscriptionManagementUrls: {
+    type: "object",
+    required: ["updatePaymentMethod", "cancel"],
+    properties: {
+      updatePaymentMethod: { type: "string", nullable: true, format: "uri" },
+      cancel: { type: "string", format: "uri" },
+    },
+  },
+  Price: {
+    type: "object",
+    required: [
+      "id",
+      "productId",
+      "description",
+      "type",
+      "name",
+      "billingCycle",
+      "trialPeriod",
+      "taxMode",
+      "unitPrice",
+      "unitPriceOverrides",
+      "quantity",
+      "status",
+      "customData",
+      "importMeta",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "PriceId" }] },
+      productId: { allOf: [{ ref: "ProductId" }] },
+      description: { type: "string", minLength: 2, maxLength: 500 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      name: { ref: "PriceName" },
+      billingCycle: { ref: "Duration2" },
+      trialPeriod: { ref: "PriceTrialDuration" },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", maxItems: 250, items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      importMeta: { ref: "ImportMeta" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  ItemSubscription: {
+    type: "object",
+    required: [
+      "status",
+      "quantity",
+      "recurring",
+      "createdAt",
+      "updatedAt",
+      "previouslyBilledAt",
+      "nextBilledAt",
+      "trialDates",
+      "price",
+      "product",
+    ],
+    properties: {
+      status: { allOf: [{ ref: "ItemSubscriptionStatus" }] },
+      quantity: { type: "number", minimum: 1 },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      previouslyBilledAt: { ref: "Timestamp" },
+      nextBilledAt: { ref: "Timestamp" },
+      trialDates: { ref: "TimePeriod" },
+      price: { allOf: [{ ref: "Price" }] },
+      product: { allOf: [{ ref: "Product" }] },
+    },
+  },
+  TransactionPreviewDetailsTaxRatesUsedItem: {
+    type: "object",
+    required: ["taxRate", "totals"],
+    properties: { totals: { allOf: [{ ref: "Totals" }] } },
+  },
+  ProductPreview: {
+    type: "object",
+    required: [
+      "id",
+      "name",
+      "description",
+      "type",
+      "taxCategory",
+      "imageUrl",
+      "customData",
+      "status",
+      "importMeta",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { ref: "ProductId" },
+      name: { ref: "ProductName" },
+      description: { type: "string", nullable: true, maxLength: 2048 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      taxCategory: { ref: "TaxCategory" },
+      imageUrl: { anyOf: [{ ref: "ImageUrl" }, { ref: "EmptyString" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      importMeta: { ref: "ImportMeta" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  TransactionPreviewLineItem: {
+    type: "object",
+    required: ["priceId", "quantity", "taxRate", "unitTotals", "totals", "product", "proration"],
+    properties: {
+      priceId: { ref: "PriceId" },
+      unitTotals: { allOf: [{ ref: "Totals" }] },
+      totals: { allOf: [{ ref: "Totals" }] },
+      product: { allOf: [{ ref: "ProductPreview" }] },
+      proration: { ref: "TransactionItemProration" },
+    },
+  },
+  TransactionPreviewDetails: {
+    type: "object",
+    required: ["taxRatesUsed", "totals", "lineItems"],
+    properties: {
+      taxRatesUsed: { type: "array", items: { ref: "TransactionPreviewDetailsTaxRatesUsedItem" } },
+      totals: { allOf: [{ ref: "TransactionTotals" }] },
+      lineItems: { type: "array", items: { ref: "TransactionPreviewLineItem" } },
+    },
+  },
+  AdjustmentPreview: {
+    type: "object",
+    required: ["transactionId", "items", "totals"],
+    properties: {
+      transactionId: { allOf: [{ ref: "TransactionId" }] },
+      items: { type: "array", maxItems: 100, items: { ref: "AdjustmentItem" } },
+      totals: { allOf: [{ ref: "AdjustmentTotals" }] },
+    },
+  },
+  SubscriptionNextTransaction: {
+    type: "object",
+    required: ["billingPeriod", "details", "adjustments"],
+    properties: {
+      billingPeriod: { allOf: [{ ref: "TimePeriod" }] },
+      details: { ref: "TransactionPreviewDetails" },
+      adjustments: { type: "array", items: { ref: "AdjustmentPreview" } },
+    },
+  },
+  ImportMetaSubscription: {
+    type: "object",
+    required: ["importedFrom"],
+    properties: {
+      externalId: { ref: "ExternalId" },
+      importedFrom: { type: "string", minLength: 1, maxLength: 200 },
+    },
+  },
+  SubscriptionConsentRequirementId: { type: "string", pattern: "^subconreq_[a-z\\d]{26}$" },
+  SubscriptionConsentRequirement: {
+    type: "object",
+    required: [
+      "id",
+      "requirement",
+      "status",
+      "createdAt",
+      "consentPeriod",
+      "grantedAt",
+      "voidedAt",
+    ],
+    properties: {
+      id: { ref: "SubscriptionConsentRequirementId" },
+      requirement: { allOf: [{ ref: "SubscriptionConsentRequirementType" }] },
+      status: { allOf: [{ ref: "SubscriptionConsentRequirementStatus" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      consentPeriod: { ref: "TimePeriod" },
+      grantedAt: { ref: "Timestamp" },
+      voidedAt: { ref: "Timestamp" },
+    },
+  },
+  CustomerCreate: {
+    type: "object",
+    required: ["email"],
+    properties: {
+      id: { allOf: [{ ref: "CustomerId" }] },
+      name: { ref: "Name" },
+      email: { allOf: [{ ref: "Email" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  Customer: {
+    type: "object",
+    required: [
+      "id",
+      "name",
+      "email",
+      "marketingConsent",
+      "status",
+      "customData",
+      "locale",
+      "createdAt",
+      "updatedAt",
+      "importMeta",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "CustomerId" }] },
+      name: { ref: "Name" },
+      email: { allOf: [{ ref: "Email" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  TransactionItem: {
+    type: "object",
+    required: ["price", "quantity", "proration"],
+    properties: {
+      price: { allOf: [{ ref: "Price" }] },
+      proration: { ref: "TransactionItemProration" },
+    },
+  },
+  TransactionDetailsLineItem: {
+    type: "object",
+    required: [
+      "priceId",
+      "quantity",
+      "proration",
+      "taxRate",
+      "unitTotals",
+      "totals",
+      "product",
+      "id",
+    ],
+    properties: {
+      priceId: { allOf: [{ ref: "PriceId" }] },
+      proration: { ref: "TransactionItemProration" },
+      unitTotals: { allOf: [{ ref: "Totals" }] },
+      totals: { allOf: [{ ref: "Totals" }] },
+      product: { allOf: [{ ref: "Product" }] },
+      id: { allOf: [{ ref: "TransactionItemId" }] },
+    },
+  },
+  TransactionDetails: {
+    type: "object",
+    required: [
+      "taxRatesUsed",
+      "totals",
+      "adjustedTotals",
+      "payoutTotals",
+      "adjustedPayoutTotals",
+      "lineItems",
+    ],
+    properties: {
+      taxRatesUsed: { type: "array", items: { ref: "TransactionDetailsTaxRatesUsedItem" } },
+      totals: { ref: "TransactionTotals" },
+      adjustedTotals: { ref: "TransactionTotalsAdjusted" },
+      payoutTotals: { ref: "TransactionPayoutTotals" },
+      adjustedPayoutTotals: { ref: "TransactionPayoutTotalsAdjusted" },
+      lineItems: { type: "array", items: { ref: "TransactionDetailsLineItem" } },
+    },
+  },
+  Transaction: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "customerId",
+      "addressId",
+      "businessId",
+      "customData",
+      "currencyCode",
+      "origin",
+      "subscriptionId",
+      "invoiceId",
+      "invoiceNumber",
+      "collectionMode",
+      "discountId",
+      "billingDetails",
+      "billingPeriod",
+      "items",
+      "details",
+      "payments",
+      "checkout",
+      "createdAt",
+      "updatedAt",
+      "billedAt",
+      "revisedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "TransactionId" }] },
+      status: { ref: "TransactionStatus" },
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      origin: { allOf: [{ ref: "TransactionOrigin" }] },
+      subscriptionId: { ref: "SubscriptionId" },
+      invoiceId: { type: "string", nullable: true, pattern: "^inv_[a-z\\d]{26}$" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      discountId: { ref: "DiscountId" },
+      billingDetails: { ref: "BillingDetails" },
+      billingPeriod: { ref: "TimePeriod" },
+      items: { type: "array", minItems: 1, maxItems: 100, items: { ref: "TransactionItem" } },
+      details: { allOf: [{ ref: "TransactionDetails" }] },
+      payments: { type: "array", items: { ref: "TransactionPaymentAttempt" } },
+      checkout: { ref: "TransactionCheckout" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      billedAt: { ref: "Timestamp" },
+      revisedAt: { ref: "Timestamp" },
+    },
+  },
+  CustomerIncludes: {
+    type: "object",
+    required: [
+      "id",
+      "name",
+      "email",
+      "marketingConsent",
+      "status",
+      "customData",
+      "locale",
+      "createdAt",
+      "updatedAt",
+      "importMeta",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "CustomerId" }] },
+      name: { ref: "Name" },
+      email: { allOf: [{ ref: "Email" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  CustomerUpdate: {
+    type: "object",
+    properties: {
+      name: { ref: "Name" },
+      email: { allOf: [{ ref: "Email" }] },
+      status: { ref: "Status" },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  CustomerBalance: { type: "object", required: ["available", "reserved", "used"] },
+  CreditBalance: {
+    type: "object",
+    required: ["customerId", "currencyCode", "balance"],
+    properties: {
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      balance: { allOf: [{ ref: "CustomerBalance" }] },
+    },
+  },
+  CustomerAuthenticationToken: {
+    type: "object",
+    required: ["customerAuthToken", "expiresAt"],
+    properties: { expiresAt: { allOf: [{ ref: "Timestamp" }] } },
+  },
+  CustomerPortalSessionId: { type: "string", pattern: "^cpls_[a-z\\d]{26}$" },
+  CustomerPortalSessionUrlsGeneral: { type: "object", required: ["overview"] },
+  CustomerPortalSessionUrlsSubscriptionsItem: {
+    type: "object",
+    required: ["id", "cancelSubscription", "updateSubscriptionPaymentMethod"],
+    properties: { id: { allOf: [{ ref: "SubscriptionId" }] } },
+  },
+  CustomerPortalSessionUrls: {
+    type: "object",
+    required: ["general"],
+    properties: {
+      general: { allOf: [{ ref: "CustomerPortalSessionUrlsGeneral" }] },
+      subscriptions: {
+        type: "array",
+        maxItems: 25,
+        items: { ref: "CustomerPortalSessionUrlsSubscriptionsItem" },
+      },
+    },
+  },
+  CustomerPortalSession: {
+    type: "object",
+    required: ["id", "customerId", "urls", "createdAt"],
+    properties: {
+      id: { allOf: [{ ref: "CustomerPortalSessionId" }] },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      urls: { allOf: [{ ref: "CustomerPortalSessionUrls" }] },
+      createdAt: { allOf: [{ ref: "Timestamp" }] },
+    },
+  },
+  CustomerPortalSessionCreate: {
+    type: "object",
+    properties: {
+      subscriptionIds: { type: "array", maxItems: 25, items: { ref: "SubscriptionId" } },
+    },
+  },
+  DiscountGroup: {
+    type: "object",
+    required: ["id", "name", "status", "createdAt", "updatedAt", "importMeta"],
+    properties: {
+      id: { allOf: [{ ref: "DiscountGroupId" }] },
+      name: { type: "string", minLength: 1, maxLength: 500 },
+      status: { ref: "Status" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  DiscountGroupCreate: {
+    type: "object",
+    required: ["name"],
+    properties: { name: { type: "string", minLength: 1, maxLength: 500 } },
+  },
+  DiscountGroupUpdate: {
+    type: "object",
+    properties: {
+      status: { ref: "Status" },
+      name: { type: "string", minLength: 1, maxLength: 500 },
+    },
+  },
+  DiscountCreate: {
+    type: "object",
+    required: ["description", "type", "amount"],
+    properties: {
+      id: { allOf: [{ ref: "DiscountId" }] },
+      status: { allOf: [{ ref: "DiscountStatus" }] },
+      description: { type: "string", minLength: 1, maxLength: 500 },
+      code: { ref: "DiscountCode" },
+      type: { allOf: [{ ref: "DiscountType" }] },
+      mode: { allOf: [{ ref: "DiscountMode" }] },
+      currencyCode: { ref: "CurrencyCode" },
+      maximumRecurringIntervals: { type: "integer", nullable: true, minimum: 1 },
+      usageLimit: { type: "integer", nullable: true, minimum: 1 },
+      restrictTo: { type: "array", nullable: true, items: { ref: "DiscountRestrictTo" } },
+      expiresAt: { ref: "Timestamp" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      discountGroupId: { ref: "DiscountGroupId" },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  DiscountIncludes: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "description",
+      "enabledForCheckout",
+      "code",
+      "type",
+      "mode",
+      "amount",
+      "currencyCode",
+      "recur",
+      "maximumRecurringIntervals",
+      "usageLimit",
+      "restrictTo",
+      "expiresAt",
+      "customData",
+      "timesUsed",
+      "discountGroupId",
+      "createdAt",
+      "updatedAt",
+      "importMeta",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "DiscountId" }] },
+      status: { allOf: [{ ref: "DiscountStatus" }] },
+      description: { type: "string", minLength: 1, maxLength: 500 },
+      code: { ref: "DiscountCode" },
+      type: { ref: "DiscountType" },
+      mode: { allOf: [{ ref: "DiscountMode" }] },
+      currencyCode: { ref: "CurrencyCode" },
+      maximumRecurringIntervals: { type: "integer", nullable: true, minimum: 1 },
+      usageLimit: { type: "integer", nullable: true, minimum: 1 },
+      restrictTo: { type: "array", nullable: true, items: { ref: "DiscountRestrictTo" } },
+      expiresAt: { ref: "Timestamp" },
+      discountGroupId: { ref: "DiscountGroupId" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      importMeta: { ref: "ImportMeta" },
+      discountGroup: { allOf: [{ ref: "DiscountGroup" }] },
+    },
+  },
+  Discount: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "description",
+      "enabledForCheckout",
+      "code",
+      "type",
+      "mode",
+      "amount",
+      "currencyCode",
+      "recur",
+      "maximumRecurringIntervals",
+      "usageLimit",
+      "restrictTo",
+      "expiresAt",
+      "customData",
+      "timesUsed",
+      "discountGroupId",
+      "createdAt",
+      "updatedAt",
+      "importMeta",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "DiscountId" }] },
+      status: { allOf: [{ ref: "DiscountStatus" }] },
+      description: { type: "string", minLength: 1, maxLength: 500 },
+      code: { ref: "DiscountCode" },
+      type: { ref: "DiscountType" },
+      mode: { allOf: [{ ref: "DiscountMode" }] },
+      currencyCode: { ref: "CurrencyCode" },
+      maximumRecurringIntervals: { type: "integer", nullable: true, minimum: 1 },
+      usageLimit: { type: "integer", nullable: true, minimum: 1 },
+      restrictTo: { type: "array", nullable: true, items: { ref: "DiscountRestrictTo" } },
+      expiresAt: { ref: "Timestamp" },
+      discountGroupId: { ref: "DiscountGroupId" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  DiscountUpdate: {
+    type: "object",
+    properties: {
+      id: { allOf: [{ ref: "DiscountId" }] },
+      status: { ref: "DiscountStatus" },
+      description: { type: "string", minLength: 1, maxLength: 500 },
+      code: { ref: "DiscountCode" },
+      type: { allOf: [{ ref: "DiscountType" }] },
+      mode: { allOf: [{ ref: "DiscountMode" }] },
+      currencyCode: { ref: "CurrencyCode" },
+      maximumRecurringIntervals: { type: "integer", nullable: true, minimum: 1 },
+      usageLimit: { type: "integer", nullable: true, minimum: 1 },
+      restrictTo: { type: "array", nullable: true, items: { ref: "DiscountRestrictTo" } },
+      expiresAt: { ref: "Timestamp" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      discountGroupId: { ref: "DiscountGroupId" },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  EventType: {
+    type: "object",
+    required: ["name", "description", "group", "availableVersions"],
+    properties: { name: { allOf: [{ ref: "EventTypeName" }] } },
+  },
+  Event: {
+    type: "object",
+    required: ["eventId", "eventType", "occurredAt", "data"],
+    properties: {
+      eventId: { allOf: [{ ref: "EventId" }] },
+      eventType: { allOf: [{ ref: "EventTypeName" }] },
+      occurredAt: { allOf: [{ ref: "Timestamp" }] },
+    },
+  },
+  AddressPreview: {
+    type: "object",
+    required: ["postalCode", "countryCode"],
+    properties: {
+      postalCode: { type: "string", nullable: true, maxLength: 200 },
+      countryCode: { allOf: [{ ref: "CountryCode" }] },
+    },
+  },
+  TransactionPriceCreateWithProductId: {
+    type: "object",
+    required: ["description", "unitPrice", "productId"],
+    properties: {
+      description: { type: "string", minLength: 2, maxLength: 500 },
+      name: { type: "string", nullable: true, minLength: 1, maxLength: 150 },
+      billingCycle: { ref: "Duration2" },
+      trialPeriod: { ref: "Duration2" },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", maxItems: 250, items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      productId: { allOf: [{ ref: "ProductId" }] },
+    },
+  },
+  IpAddressResponseData: { type: "object", required: ["ipv4Cidrs"] },
+  IpAddressResponse: {
+    type: "object",
+    required: ["data", "meta"],
+    properties: { data: { ref: "IpAddressResponseData" }, meta: { ref: "Meta" } },
+  },
+  MetricsTimeseriesMonthlyRecurringRevenueDatapoint: {
+    type: "object",
+    required: ["timestamp", "amount"],
+    properties: { timestamp: { allOf: [{ ref: "Timestamp" }] } },
+  },
+  MetricsTimeseriesMonthlyRecurringRevenue: {
+    type: "object",
+    required: ["currencyCode", "timeseries", "startsAt", "endsAt", "interval", "updatedAt"],
+    properties: {
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      timeseries: {
+        type: "array",
+        items: { ref: "MetricsTimeseriesMonthlyRecurringRevenueDatapoint" },
+      },
+      startsAt: { allOf: [{ ref: "Timestamp" }] },
+      endsAt: { allOf: [{ ref: "Timestamp" }] },
+      interval: { allOf: [{ ref: "MetricsInterval" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  MetricsTimeseriesActiveSubscribersDatapoint: {
+    type: "object",
+    required: ["timestamp", "count"],
+    properties: { timestamp: { allOf: [{ ref: "Timestamp" }] } },
+  },
+  MetricsTimeseriesActiveSubscribers: {
+    type: "object",
+    required: ["timeseries", "startsAt", "endsAt", "interval", "updatedAt"],
+    properties: {
+      timeseries: { type: "array", items: { ref: "MetricsTimeseriesActiveSubscribersDatapoint" } },
+      startsAt: { allOf: [{ ref: "Timestamp" }] },
+      endsAt: { allOf: [{ ref: "Timestamp" }] },
+      interval: { allOf: [{ ref: "MetricsInterval" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  MetricsTimeseriesMonthlyRecurringRevenueChange: {
+    type: "object",
+    required: ["currencyCode", "timeseries", "startsAt", "endsAt", "interval", "updatedAt"],
+    properties: {
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      timeseries: {
+        type: "array",
+        items: { ref: "MetricsTimeseriesMonthlyRecurringRevenueDatapoint" },
+      },
+      startsAt: { allOf: [{ ref: "Timestamp" }] },
+      endsAt: { allOf: [{ ref: "Timestamp" }] },
+      interval: { allOf: [{ ref: "MetricsInterval" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  MetricsTimeseriesRevenueDatapoint: {
+    type: "object",
+    required: ["timestamp", "amount", "count"],
+    properties: { timestamp: { allOf: [{ ref: "Timestamp" }] } },
+  },
+  MetricsTimeseriesRevenue: {
+    type: "object",
+    required: ["currencyCode", "timeseries", "startsAt", "endsAt", "interval", "updatedAt"],
+    properties: {
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      timeseries: { type: "array", items: { ref: "MetricsTimeseriesRevenueDatapoint" } },
+      startsAt: { allOf: [{ ref: "Timestamp" }] },
+      endsAt: { allOf: [{ ref: "Timestamp" }] },
+      interval: { allOf: [{ ref: "MetricsInterval" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  MetricsTimeseriesRefundsDatapoint: {
+    type: "object",
+    required: ["timestamp", "amount"],
+    properties: { timestamp: { allOf: [{ ref: "Timestamp" }] } },
+  },
+  MetricsTimeseriesRefunds: {
+    type: "object",
+    required: ["currencyCode", "timeseries", "startsAt", "endsAt", "interval", "updatedAt"],
+    properties: {
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      timeseries: { type: "array", items: { ref: "MetricsTimeseriesRefundsDatapoint" } },
+      startsAt: { allOf: [{ ref: "Timestamp" }] },
+      endsAt: { allOf: [{ ref: "Timestamp" }] },
+      interval: { allOf: [{ ref: "MetricsInterval" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  MetricsTimeseriesChargebacksDatapoint: {
+    type: "object",
+    required: ["timestamp", "count"],
+    properties: { timestamp: { allOf: [{ ref: "Timestamp" }] } },
+  },
+  MetricsTimeseriesChargebacks: {
+    type: "object",
+    required: ["timeseries", "startsAt", "endsAt", "interval", "updatedAt"],
+    properties: {
+      timeseries: { type: "array", items: { ref: "MetricsTimeseriesChargebacksDatapoint" } },
+      startsAt: { allOf: [{ ref: "Timestamp" }] },
+      endsAt: { allOf: [{ ref: "Timestamp" }] },
+      interval: { allOf: [{ ref: "MetricsInterval" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  MetricsTimeseriesCheckoutConversionDatapoint: {
+    type: "object",
+    required: ["timestamp", "count", "completedCount", "rate"],
+    properties: { timestamp: { allOf: [{ ref: "Timestamp" }] } },
+  },
+  MetricsTimeseriesCheckoutConversion: {
+    type: "object",
+    required: ["timeseries", "startsAt", "endsAt", "interval", "updatedAt"],
+    properties: {
+      timeseries: { type: "array", items: { ref: "MetricsTimeseriesCheckoutConversionDatapoint" } },
+      startsAt: { allOf: [{ ref: "Timestamp" }] },
+      endsAt: { allOf: [{ ref: "Timestamp" }] },
+      interval: { allOf: [{ ref: "MetricsInterval" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  NotificationSettingId: { type: "string", pattern: "^ntfset_[a-z\\d]{26}$" },
+  NotificationSetting: {
+    type: "object",
+    required: [
+      "id",
+      "description",
+      "type",
+      "destination",
+      "active",
+      "apiVersion",
+      "includeSensitiveFields",
+      "subscribedEvents",
+      "endpointSecretKey",
+      "trafficSource",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "NotificationSettingId" }] },
+      description: { type: "string", minLength: 1, maxLength: 500 },
+      type: { allOf: [{ ref: "NotificationSettingType" }] },
+      destination: { type: "string", minLength: 1, maxLength: 2048 },
+      apiVersion: { type: "integer", minimum: 1 },
+      subscribedEvents: { type: "array", items: { ref: "EventType" } },
+      endpointSecretKey: {
+        type: "string",
+        pattern: "^pdl_ntfset_[a-zA-Z0-9]{26}_[a-zA-Z0-9]{32}$",
+      },
+      trafficSource: { allOf: [{ ref: "NotificationSettingTrafficSource" }] },
+    },
+  },
+  NotificationSettingCreate: {
+    type: "object",
+    required: ["description", "type", "destination", "subscribedEvents"],
+    properties: {
+      id: { allOf: [{ ref: "NotificationSettingId" }] },
+      description: { type: "string", minLength: 1, maxLength: 500 },
+      type: { allOf: [{ ref: "NotificationSettingType" }] },
+      destination: { type: "string", minLength: 1, maxLength: 2048 },
+      apiVersion: { type: "integer", minimum: 1 },
+      subscribedEvents: { type: "array", items: { ref: "EventTypeName" } },
+      endpointSecretKey: {
+        type: "string",
+        pattern: "^pdl_ntfset_[a-zA-Z0-9]{26}_[a-zA-Z0-9]{32}$",
+      },
+      trafficSource: { allOf: [{ ref: "NotificationSettingTrafficSource" }] },
+    },
+  },
+  NotificationSettingUpdate: {
+    type: "object",
+    properties: {
+      description: { type: "string", minLength: 1, maxLength: 500 },
+      destination: { type: "string", minLength: 1, maxLength: 2048 },
+      apiVersion: { type: "integer", minimum: 1 },
+      subscribedEvents: { type: "array", items: { ref: "EventTypeName" } },
+      trafficSource: { allOf: [{ ref: "NotificationSettingTrafficSource" }] },
+    },
+  },
+  NotificationId: { type: "string", pattern: "^ntf_[a-z\\d]{26}$" },
+  NotificationPayload: {
+    type: "object",
+    required: ["eventId", "eventType", "occurredAt", "data"],
+    properties: {
+      eventId: { allOf: [{ ref: "EventId" }] },
+      eventType: { allOf: [{ ref: "EventTypeName" }] },
+      occurredAt: { allOf: [{ ref: "Timestamp" }] },
+      notificationId: { ref: "NotificationId" },
+    },
+  },
+  Notification: {
+    type: "object",
+    required: [
+      "id",
+      "type",
+      "status",
+      "payload",
+      "occurredAt",
+      "deliveredAt",
+      "replayedAt",
+      "origin",
+      "lastAttemptAt",
+      "retryAt",
+      "timesAttempted",
+      "notificationSettingId",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "NotificationId" }] },
+      type: { allOf: [{ ref: "EventTypeName" }] },
+      status: { allOf: [{ ref: "NotificationStatus" }] },
+      payload: { allOf: [{ ref: "NotificationPayload" }] },
+      occurredAt: { allOf: [{ ref: "Timestamp" }] },
+      deliveredAt: { ref: "Timestamp" },
+      replayedAt: { ref: "Timestamp" },
+      origin: { allOf: [{ ref: "NotificationOrigin" }] },
+      lastAttemptAt: { ref: "Timestamp" },
+      retryAt: { ref: "Timestamp" },
+      notificationSettingId: { allOf: [{ ref: "NotificationSettingId" }] },
+    },
+  },
+  NotificationLogId: { type: "string", pattern: "^ntflog_[a-z\\d]{26}$" },
+  NotificationLog: {
+    type: "object",
+    required: ["id", "responseCode", "responseContentType", "responseBody", "attemptedAt"],
+    properties: {
+      id: { allOf: [{ ref: "NotificationLogId" }] },
+      attemptedAt: { allOf: [{ ref: "Timestamp" }] },
+    },
+  },
+  NotificationReplay: {
+    type: "object",
+    required: ["notificationId"],
+    properties: { notificationId: { ref: "NotificationId" } },
+  },
+  Paypal: { type: "object", required: ["email", "reference"] },
+  CustomerPaymentMethod: {
+    type: "object",
+    required: [
+      "id",
+      "customerId",
+      "addressId",
+      "type",
+      "card",
+      "paypal",
+      "southKoreaLocalCard",
+      "origin",
+      "savedAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "PaymentMethodId" }] },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      addressId: { allOf: [{ ref: "AddressId" }] },
+      type: { allOf: [{ ref: "CustomerPaymentMethodType" }] },
+      card: { ref: "Card" },
+      paypal: { ref: "Paypal" },
+      underlyingDetails: { ref: "UnderlyingDetails" },
+      southKoreaLocalCard: { ref: "SouthKoreaLocalCard" },
+      origin: { allOf: [{ ref: "CustomerPaymentMethodOrigin" }] },
+      savedAt: { allOf: [{ ref: "SavedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  PriceTrialDurationCreate: {
+    type: "object",
+    required: ["interval", "frequency"],
+    properties: {
+      interval: { allOf: [{ ref: "DurationInterval" }] },
+      frequency: { type: "integer", minimum: 1 },
+      unitPrice: { ref: "MoneyOptionalCurrency" },
+      unitPriceOverrides: {
+        type: "array",
+        maxItems: 250,
+        items: { ref: "PriceTrialUnitPriceOverride" },
+      },
+    },
+  },
+  PriceCreate: {
+    type: "object",
+    required: ["description", "productId", "unitPrice"],
+    properties: {
+      id: { allOf: [{ ref: "PriceId" }] },
+      description: { type: "string", minLength: 2, maxLength: 500, pattern: ".*\\S.*" },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      name: { ref: "PriceName" },
+      productId: { allOf: [{ ref: "ProductId" }] },
+      billingCycle: { ref: "Duration2" },
+      trialPeriod: { ref: "PriceTrialDurationCreate" },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", maxItems: 250, items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  ProductCreate: {
+    type: "object",
+    required: ["name", "taxCategory"],
+    properties: {
+      id: { allOf: [{ ref: "ProductId" }] },
+      name: { type: "string", minLength: 1, maxLength: 200, pattern: ".*\\S.*" },
+      description: { type: "string", nullable: true, maxLength: 2048 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      taxCategory: { ref: "TaxCategory" },
+      imageUrl: { anyOf: [{ ref: "ImageUrl" }, { ref: "EmptyString" }] },
+      importMeta: { ref: "ImportMeta" },
+    },
+  },
+  PriceIncludes: {
+    type: "object",
+    required: [
+      "id",
+      "productId",
+      "description",
+      "type",
+      "name",
+      "billingCycle",
+      "trialPeriod",
+      "taxMode",
+      "unitPrice",
+      "unitPriceOverrides",
+      "quantity",
+      "status",
+      "customData",
+      "importMeta",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "PriceId" }] },
+      productId: { allOf: [{ ref: "ProductId" }] },
+      description: { type: "string", minLength: 2, maxLength: 500 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      name: { ref: "PriceName" },
+      billingCycle: { ref: "Duration2" },
+      trialPeriod: { ref: "PriceTrialDuration" },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", maxItems: 250, items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      importMeta: { ref: "ImportMeta" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      product: { allOf: [{ ref: "Product" }] },
+    },
+  },
+  PriceWithProductCollectionIncludes: {
+    type: "object",
+    required: [
+      "id",
+      "productId",
+      "description",
+      "type",
+      "name",
+      "billingCycle",
+      "trialPeriod",
+      "taxMode",
+      "unitPrice",
+      "unitPriceOverrides",
+      "quantity",
+      "status",
+      "customData",
+      "importMeta",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "PriceId" }] },
+      productId: { allOf: [{ ref: "ProductId" }] },
+      description: { type: "string", minLength: 2, maxLength: 500 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      name: { ref: "PriceName" },
+      billingCycle: { ref: "Duration2" },
+      trialPeriod: { ref: "PriceTrialDuration" },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", maxItems: 250, items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      importMeta: { ref: "ImportMeta" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      product: { allOf: [{ ref: "Product" }] },
+    },
+  },
+  PriceTrialDurationUpdate: {
+    type: "object",
+    properties: {
+      interval: { allOf: [{ ref: "DurationInterval" }] },
+      frequency: { type: "integer", minimum: 1 },
+      unitPrice: { ref: "MoneyOptionalCurrency" },
+      unitPriceOverrides: {
+        type: "array",
+        maxItems: 250,
+        items: { ref: "PriceTrialUnitPriceOverride" },
+      },
+    },
+  },
+  PriceUpdate: {
+    type: "object",
+    properties: {
+      description: { type: "string", minLength: 2, maxLength: 500, pattern: ".*\\S.*" },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      name: { ref: "PriceName" },
+      billingCycle: { ref: "Duration2" },
+      trialPeriod: { ref: "PriceTrialDurationUpdate" },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", maxItems: 250, items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      status: { ref: "Status" },
+    },
+  },
+  TransactionPricingPreviewLineItemDiscount: {
+    type: "object",
+    required: ["discount", "total", "formattedTotal"],
+    properties: { discount: { allOf: [{ ref: "Discount" }] } },
+  },
+  TransactionPricingPreviewLineItem: {
+    type: "object",
+    required: [
+      "price",
+      "quantity",
+      "taxRate",
+      "unitTotals",
+      "formattedUnitTotals",
+      "totals",
+      "formattedTotals",
+      "product",
+      "discounts",
+    ],
+    properties: {
+      price: { allOf: [{ ref: "Price" }] },
+      unitTotals: { allOf: [{ ref: "Totals" }] },
+      formattedUnitTotals: { allOf: [{ ref: "Totals" }] },
+      totals: { ref: "Totals" },
+      formattedTotals: { allOf: [{ ref: "Totals" }] },
+      product: { allOf: [{ ref: "Product" }] },
+      discounts: { type: "array", items: { ref: "TransactionPricingPreviewLineItemDiscount" } },
+    },
+  },
+  TransactionPricingPreviewDetails: {
+    type: "object",
+    required: ["lineItems"],
+    properties: {
+      lineItems: { type: "array", items: { ref: "TransactionPricingPreviewLineItem" } },
+    },
+  },
+  TransactionPricingPreviewResponse: {
+    type: "object",
+    required: [
+      "customerId",
+      "addressId",
+      "businessId",
+      "currencyCode",
+      "discountId",
+      "address",
+      "customerIpAddress",
+      "details",
+      "availablePaymentMethods",
+    ],
+    properties: {
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { ref: "CurrencyCode" },
+      discountId: { ref: "DiscountId" },
+      address: { ref: "AddressPreview" },
+      details: { allOf: [{ ref: "TransactionPricingPreviewDetails" }] },
+      availablePaymentMethods: { type: "array", items: { ref: "PaymentMethodType" } },
+    },
+  },
+  TransactionPricingPreviewItem: {
+    type: "object",
+    required: ["quantity"],
+    properties: {
+      priceId: { allOf: [{ ref: "PriceId" }] },
+      quantity: { type: "integer", minimum: 1 },
+    },
+  },
+  TransactionPricingPreviewRequest: {
+    type: "object",
+    required: ["items"],
+    properties: {
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { ref: "CurrencyCode" },
+      discountId: { ref: "DiscountId" },
+      address: { ref: "AddressPreview" },
+      items: {
+        type: "array",
+        minItems: 1,
+        maxItems: 100,
+        items: { ref: "TransactionPricingPreviewItem" },
+      },
+    },
+  },
+  ProductIncludes: {
+    type: "object",
+    required: [
+      "id",
+      "name",
+      "description",
+      "type",
+      "taxCategory",
+      "imageUrl",
+      "customData",
+      "status",
+      "importMeta",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "ProductId" }] },
+      name: { ref: "ProductName" },
+      description: { type: "string", nullable: true, maxLength: 2048 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      taxCategory: { ref: "TaxCategory" },
+      imageUrl: { anyOf: [{ ref: "ImageUrl" }, { ref: "EmptyString" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      importMeta: { ref: "ImportMeta" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      prices: { type: "array", items: { ref: "Price" } },
+    },
+  },
+  ProductUpdate: {
+    type: "object",
+    properties: {
+      name: { type: "string", minLength: 1, maxLength: 200, pattern: ".*\\S.*" },
+      description: { type: "string", nullable: true, maxLength: 2048 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      taxCategory: { ref: "TaxCategory" },
+      imageUrl: { anyOf: [{ ref: "ImageUrl" }, { ref: "EmptyString" }] },
+      status: { ref: "Status" },
+    },
+  },
+  ReportFilterAdjustments: {
+    type: "object",
+    required: ["name", "operator", "value"],
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterAdjustmentsName" }] },
+      operator: { ref: "Operator" },
+      value: {
+        anyOf: [
+          { type: "array", items: { ref: "AdjustmentStatus" } },
+          { type: "array", items: { ref: "AdjustmentAction" } },
+          { ref: "Timestamp" },
+          { type: "string", format: "date" },
+        ],
+      },
+    },
+  },
+  ReportAdjustmentsModel: {
+    type: "object",
+    required: ["id", "status", "rows", "expiresAt", "updatedAt", "createdAt", "type", "filters"],
+    properties: {
+      id: { allOf: [{ ref: "PaddleId" }] },
+      status: { allOf: [{ ref: "ReportStatus" }] },
+      expiresAt: { ref: "Timestamp" },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      type: { allOf: [{ ref: "ReportTypeAdjustments" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterAdjustments" } },
+    },
+  },
+  ReportFilterTransactions: {
+    type: "object",
+    required: ["name", "operator", "value"],
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterTransactionsItemName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportTransactionsModel: {
+    type: "object",
+    required: ["id", "status", "rows", "expiresAt", "updatedAt", "createdAt", "type", "filters"],
+    properties: {
+      id: { allOf: [{ ref: "PaddleId" }] },
+      status: { allOf: [{ ref: "ReportStatus" }] },
+      expiresAt: { ref: "Timestamp" },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      type: { allOf: [{ ref: "ReportTypeTransactions" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterTransactions" } },
+    },
+  },
+  ReportFilterProductsPrices: {
+    type: "object",
+    required: ["name", "operator", "value"],
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterProductsPricesName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportProductsPricesModel: {
+    type: "object",
+    required: ["id", "status", "rows", "expiresAt", "updatedAt", "createdAt", "type", "filters"],
+    properties: {
+      id: { allOf: [{ ref: "PaddleId" }] },
+      status: { allOf: [{ ref: "ReportStatus" }] },
+      expiresAt: { ref: "Timestamp" },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      type: { allOf: [{ ref: "ReportTypeProductsPrices" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterProductsPrices" } },
+    },
+  },
+  ReportFilterDiscounts: {
+    type: "object",
+    required: ["name", "operator", "value"],
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterDiscountsItemName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportDiscountsModel: {
+    type: "object",
+    required: ["id", "status", "rows", "expiresAt", "updatedAt", "createdAt", "type", "filters"],
+    properties: {
+      id: { allOf: [{ ref: "PaddleId" }] },
+      status: { allOf: [{ ref: "ReportStatus" }] },
+      expiresAt: { ref: "Timestamp" },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      type: { allOf: [{ ref: "ReportTypeDiscounts" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterDiscounts" } },
+    },
+  },
+  ReportFilterBalance: {
+    type: "object",
+    required: ["name", "operator", "value"],
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterBalanceName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportBalanceModel: {
+    type: "object",
+    required: ["id", "status", "rows", "expiresAt", "updatedAt", "createdAt", "type", "filters"],
+    properties: {
+      id: { allOf: [{ ref: "PaddleId" }] },
+      status: { allOf: [{ ref: "ReportStatus" }] },
+      expiresAt: { ref: "Timestamp" },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      type: { allOf: [{ ref: "ReportTypeBalance" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterBalance" } },
+    },
+  },
+  ReportFilterReconciliation: {
+    type: "object",
+    required: ["name", "operator", "value"],
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterReconciliationName" }] },
+      operator: { ref: "Operator" },
+      value: { anyOf: [{ type: "array", items: { ref: "BalanceMovementType" } }] },
+    },
+  },
+  ReportPayoutReconciliationModel: {
+    type: "object",
+    required: ["id", "status", "rows", "expiresAt", "updatedAt", "createdAt", "type", "filters"],
+    properties: {
+      id: { allOf: [{ ref: "PaddleId" }] },
+      status: { allOf: [{ ref: "ReportStatus" }] },
+      expiresAt: { ref: "Timestamp" },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      type: { allOf: [{ ref: "ReportTypePayoutReconciliation" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterReconciliation" } },
+    },
+  },
+  ReportFilterCheckouts: {
+    type: "object",
+    required: ["name", "operator", "value"],
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterCheckoutsName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportCheckoutsModel: {
+    type: "object",
+    required: ["id", "status", "rows", "expiresAt", "updatedAt", "createdAt", "type", "filters"],
+    properties: {
+      id: { allOf: [{ ref: "PaddleId" }] },
+      status: { allOf: [{ ref: "ReportStatus" }] },
+      expiresAt: { ref: "Timestamp" },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      type: { allOf: [{ ref: "ReportTypeCheckouts" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterCheckouts" } },
+    },
+  },
+  Report: {
+    oneOf: [
+      { ref: "ReportAdjustmentsModel" },
+      { ref: "ReportTransactionsModel" },
+      { ref: "ReportProductsPricesModel" },
+      { ref: "ReportDiscountsModel" },
+      { ref: "ReportBalanceModel" },
+      { ref: "ReportPayoutReconciliationModel" },
+      { ref: "ReportCheckoutsModel" },
+    ],
+  },
+  ReportFilterAdjustmentsCreate: {
+    type: "object",
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterAdjustmentsName" }] },
+      operator: { ref: "Operator" },
+      value: {
+        anyOf: [
+          { type: "array", items: { ref: "AdjustmentStatus" } },
+          { type: "array", items: { ref: "AdjustmentAction" } },
+          { ref: "Timestamp" },
+          { type: "string", format: "date" },
+        ],
+      },
+    },
+  },
+  ReportAdjustmentsCreateModel: {
+    type: "object",
+    required: ["type"],
+    properties: {
+      type: { allOf: [{ ref: "ReportTypeAdjustments" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterAdjustmentsCreate" } },
+    },
+  },
+  ReportFilterTransactionsCreate: {
+    type: "object",
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterTransactionsItemName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportTransactionsCreateModel: {
+    type: "object",
+    required: ["type"],
+    properties: {
+      type: { allOf: [{ ref: "ReportTypeTransactions" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterTransactionsCreate" } },
+    },
+  },
+  ReportFilterProductsPricesCreate: {
+    type: "object",
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterProductsPricesName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportProductsPricesCreateModel: {
+    type: "object",
+    required: ["type"],
+    properties: {
+      type: { allOf: [{ ref: "ReportTypeProductsPrices" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterProductsPricesCreate" } },
+    },
+  },
+  ReportFilterDiscountsCreate: {
+    type: "object",
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterDiscountsItemName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportDiscountsCreateModel: {
+    type: "object",
+    required: ["type"],
+    properties: {
+      type: { allOf: [{ ref: "ReportTypeDiscounts" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterDiscountsCreate" } },
+    },
+  },
+  ReportFilterBalanceCreate: {
+    type: "object",
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterBalanceName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportBalanceCreateModel: {
+    type: "object",
+    required: ["type"],
+    properties: {
+      type: { allOf: [{ ref: "ReportTypeBalance" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterBalanceCreate" } },
+    },
+  },
+  ReportFilterReconciliationCreate: {
+    type: "object",
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterReconciliationName" }] },
+      operator: { ref: "Operator" },
+      value: { anyOf: [{ type: "array", items: { ref: "BalanceMovementType" } }] },
+    },
+  },
+  ReportPayoutReconciliationCreateModel: {
+    type: "object",
+    required: ["type"],
+    properties: {
+      type: { allOf: [{ ref: "ReportTypePayoutReconciliation" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterReconciliationCreate" } },
+    },
+  },
+  ReportFilterCheckoutsCreate: {
+    type: "object",
+    properties: {
+      name: { allOf: [{ ref: "ReportFilterCheckoutsName" }] },
+      operator: { ref: "Operator" },
+    },
+  },
+  ReportCheckoutsCreateModel: {
+    type: "object",
+    required: ["type"],
+    properties: {
+      type: { allOf: [{ ref: "ReportTypeCheckouts" }] },
+      filters: { type: "array", maxItems: 10, items: { ref: "ReportFilterCheckoutsCreate" } },
+    },
+  },
+  ReportCreate: {
+    oneOf: [
+      { ref: "ReportAdjustmentsCreateModel" },
+      { ref: "ReportTransactionsCreateModel" },
+      { ref: "ReportProductsPricesCreateModel" },
+      { ref: "ReportDiscountsCreateModel" },
+      { ref: "ReportBalanceCreateModel" },
+      { ref: "ReportPayoutReconciliationCreateModel" },
+      { ref: "ReportCheckoutsCreateModel" },
+    ],
+  },
+  GetReportCsvData: { type: "object", required: ["url"] },
+  GetReportCsvResponse: {
+    type: "object",
+    required: ["meta", "data"],
+    properties: { meta: { ref: "Meta" }, data: { ref: "GetReportCsvData" } },
+  },
+  SimulationType: {
+    type: "object",
+    required: ["name", "label", "description", "group", "type", "events"],
+    properties: {
+      type: { allOf: [{ ref: "SimulationKind" }] },
+      events: { type: "array", items: { ref: "EventTypeName" } },
+    },
+  },
+  SimulationId: { type: "string", pattern: "^ntfsim_[a-z\\d]{26}$" },
+  SimulationStandardEventsModel: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "notificationSettingId",
+      "name",
+      "type",
+      "payload",
+      "config",
+      "lastRunAt",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { ref: "SimulationId" },
+      status: { allOf: [{ ref: "Status" }] },
+      notificationSettingId: { allOf: [{ ref: "NotificationSettingId" }] },
+      type: { allOf: [{ ref: "EventTypeName" }] },
+      lastRunAt: { ref: "Timestamp" },
+      createdAt: { ref: "CreatedAt" },
+      updatedAt: { ref: "UpdatedAt" },
+    },
+  },
+  SimulationConfigSubscriptionCancellationEntities: {
+    type: "object",
+    required: ["subscriptionId"],
+    properties: { subscriptionId: { ref: "SubscriptionId" } },
+  },
+  SimulationConfigSubscriptionCancellationOptions: {
+    type: "object",
+    required: ["effectiveFrom", "hasPastDueTransaction"],
+    properties: {
+      effectiveFrom: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCancellationOptionsEffectiveFrom" }],
+      },
+    },
+  },
+  SimulationConfigSubscriptionCancellation: {
+    type: "object",
+    required: ["entities", "options"],
+    properties: {
+      entities: { allOf: [{ ref: "SimulationConfigSubscriptionCancellationEntities" }] },
+      options: { allOf: [{ ref: "SimulationConfigSubscriptionCancellationOptions" }] },
+    },
+  },
+  SubscriptionItemWithPriceId: {
+    type: "object",
+    required: ["quantity", "priceId"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      priceId: { allOf: [{ ref: "PriceId" }] },
+    },
+  },
+  SimulationConfigEntitiesSubscriptionCreation: {
+    type: "object",
+    required: [
+      "customerId",
+      "addressId",
+      "businessId",
+      "paymentMethodId",
+      "discountId",
+      "transactionId",
+      "items",
+    ],
+    properties: {
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      paymentMethodId: { ref: "PaymentMethodId" },
+      discountId: { ref: "DiscountId" },
+      transactionId: { ref: "TransactionId" },
+      items: { type: "array", nullable: true, items: { ref: "SubscriptionItemWithPriceId" } },
+    },
+  },
+  SimulationConfigSubscriptionCreationOptions: {
+    type: "object",
+    required: ["customerSimulatedAs", "businessSimulatedAs", "discountSimulatedAs"],
+    properties: {
+      customerSimulatedAs: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCreationOptionsCustomerSimulatedAs" }],
+      },
+      businessSimulatedAs: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCreationOptionsBusinessSimulatedAs" }],
+      },
+      discountSimulatedAs: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCreationOptionsDiscountSimulatedAs" }],
+      },
+    },
+  },
+  SimulationConfigSubscriptionCreation: {
+    type: "object",
+    required: ["entities", "options"],
+    properties: {
+      entities: { allOf: [{ ref: "SimulationConfigEntitiesSubscriptionCreation" }] },
+      options: { allOf: [{ ref: "SimulationConfigSubscriptionCreationOptions" }] },
+    },
+  },
+  SimulationConfigSubscriptionPauseEntities: {
+    type: "object",
+    required: ["subscriptionId"],
+    properties: { subscriptionId: { ref: "SubscriptionId" } },
+  },
+  SimulationConfigSubscriptionPauseOptions: {
+    type: "object",
+    required: ["effectiveFrom", "hasPastDueTransaction"],
+    properties: {
+      effectiveFrom: { allOf: [{ ref: "SimulationConfigSubscriptionPauseOptionsEffectiveFrom" }] },
+    },
+  },
+  SimulationConfigSubscriptionPause: {
+    type: "object",
+    required: ["entities", "options"],
+    properties: {
+      entities: { allOf: [{ ref: "SimulationConfigSubscriptionPauseEntities" }] },
+      options: { allOf: [{ ref: "SimulationConfigSubscriptionPauseOptions" }] },
+    },
+  },
+  SimulationConfigSubscriptionRenewalEntities: {
+    type: "object",
+    required: ["subscriptionId"],
+    properties: { subscriptionId: { ref: "SubscriptionId" } },
+  },
+  SimulationConfigOptionsPayment: {
+    type: "object",
+    required: ["paymentOutcome", "dunningExhaustedAction"],
+    properties: {
+      paymentOutcome: { allOf: [{ ref: "SimulationConfigOptionsPaymentPaymentOutcome" }] },
+      dunningExhaustedAction: { ref: "SimulationConfigOptionsPaymentDunningExhaustedAction" },
+    },
+  },
+  SimulationConfigSubscriptionRenewal: {
+    type: "object",
+    required: ["entities", "options"],
+    properties: {
+      entities: { allOf: [{ ref: "SimulationConfigSubscriptionRenewalEntities" }] },
+      options: { allOf: [{ ref: "SimulationConfigOptionsPayment" }] },
+    },
+  },
+  SimulationConfigSubscriptionResumeEntities: {
+    type: "object",
+    required: ["subscriptionId"],
+    properties: { subscriptionId: { ref: "SubscriptionId" } },
+  },
+  SimulationConfigSubscriptionResume: {
+    type: "object",
+    required: ["entities", "options"],
+    properties: {
+      entities: { allOf: [{ ref: "SimulationConfigSubscriptionResumeEntities" }] },
+      options: { allOf: [{ ref: "SimulationConfigOptionsPayment" }] },
+    },
+  },
+  SimulationScenarioConfig: {
+    type: "object",
+    required: [
+      "subscriptionCancellation",
+      "subscriptionCreation",
+      "subscriptionPause",
+      "subscriptionRenewal",
+      "subscriptionResume",
+    ],
+    properties: {
+      subscriptionCancellation: { ref: "SimulationConfigSubscriptionCancellation" },
+      subscriptionCreation: { ref: "SimulationConfigSubscriptionCreation" },
+      subscriptionPause: { ref: "SimulationConfigSubscriptionPause" },
+      subscriptionRenewal: { ref: "SimulationConfigSubscriptionRenewal" },
+      subscriptionResume: { ref: "SimulationConfigSubscriptionResume" },
+    },
+  },
+  SimulationScenarioEventsModel: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "notificationSettingId",
+      "name",
+      "type",
+      "payload",
+      "config",
+      "lastRunAt",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { ref: "SimulationId" },
+      status: { allOf: [{ ref: "Status" }] },
+      notificationSettingId: { allOf: [{ ref: "NotificationSettingId" }] },
+      type: { allOf: [{ ref: "SimulationScenarioEventsType" }] },
+      config: { ref: "SimulationScenarioConfig" },
+      lastRunAt: { ref: "Timestamp" },
+      createdAt: { ref: "CreatedAt" },
+      updatedAt: { ref: "UpdatedAt" },
+    },
+  },
+  Simulation: {
+    oneOf: [{ ref: "SimulationStandardEventsModel" }, { ref: "SimulationScenarioEventsModel" }],
+  },
+  SimulationStandardEventsCreate: {
+    type: "object",
+    required: ["notificationSettingId", "name", "type"],
+    properties: {
+      notificationSettingId: { allOf: [{ ref: "NotificationSettingId" }] },
+      type: { allOf: [{ ref: "EventTypeName" }] },
+    },
+  },
+  SimulationConfigSubscriptionCancellationEntitiesCreate: {
+    type: "object",
+    properties: { subscriptionId: { ref: "SubscriptionId" } },
+  },
+  SimulationConfigSubscriptionCancellationOptionsCreate: {
+    type: "object",
+    properties: {
+      effectiveFrom: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCancellationOptionsEffectiveFrom" }],
+      },
+    },
+  },
+  SimulationConfigSubscriptionCancellationConfigCreate: {
+    type: "object",
+    properties: {
+      entities: { allOf: [{ ref: "SimulationConfigSubscriptionCancellationEntitiesCreate" }] },
+      options: { allOf: [{ ref: "SimulationConfigSubscriptionCancellationOptionsCreate" }] },
+    },
+  },
+  SimulationConfigSubscriptionCancellationCreate: {
+    type: "object",
+    properties: {
+      subscriptionCancellation: { ref: "SimulationConfigSubscriptionCancellationConfigCreate" },
+    },
+  },
+  SimulationConfigEntitiesSubscriptionCreationNoPrices: {
+    type: "object",
+    properties: {
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      paymentMethodId: { ref: "PaymentMethodId" },
+      discountId: { ref: "DiscountId" },
+    },
+  },
+  SubscriptionItemCreateWithPriceId: {
+    type: "object",
+    required: ["quantity", "priceId"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      priceId: { allOf: [{ ref: "PriceId" }] },
+    },
+  },
+  SimulationConfigEntitiesSubscriptionCreationItems: {
+    type: "object",
+    properties: {
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      paymentMethodId: { ref: "PaymentMethodId" },
+      discountId: { ref: "DiscountId" },
+      items: {
+        type: "array",
+        minItems: 1,
+        maxItems: 100,
+        items: { ref: "SubscriptionItemCreateWithPriceId" },
+      },
+    },
+  },
+  SimulationConfigEntitiesSubscriptionCreationTransaction: {
+    type: "object",
+    properties: {
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      paymentMethodId: { ref: "PaymentMethodId" },
+      discountId: { ref: "DiscountId" },
+      transactionId: { allOf: [{ ref: "TransactionId" }] },
+    },
+  },
+  SimulationConfigSubscriptionCreationOptionsCreate: {
+    type: "object",
+    properties: {
+      customerSimulatedAs: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCreationOptionsCustomerSimulatedAs" }],
+      },
+      businessSimulatedAs: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCreationOptionsBusinessSimulatedAs" }],
+      },
+      discountSimulatedAs: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCreationOptionsDiscountSimulatedAs" }],
+      },
+    },
+  },
+  SimulationConfigSubscriptionCreationCreateSubscriptionCreation: {
+    type: "object",
+    properties: {
+      entities: {
+        anyOf: [
+          { ref: "SimulationConfigEntitiesSubscriptionCreationNoPrices" },
+          { ref: "SimulationConfigEntitiesSubscriptionCreationItems" },
+          { ref: "SimulationConfigEntitiesSubscriptionCreationTransaction" },
+        ],
+      },
+      options: { allOf: [{ ref: "SimulationConfigSubscriptionCreationOptionsCreate" }] },
+    },
+  },
+  SimulationConfigSubscriptionCreationCreate: {
+    type: "object",
+    properties: {
+      subscriptionCreation: {
+        allOf: [{ ref: "SimulationConfigSubscriptionCreationCreateSubscriptionCreation" }],
+      },
+    },
+  },
+  SimulationConfigSubscriptionPauseEntitiesConfigCreate: {
+    type: "object",
+    properties: { subscriptionId: { ref: "SubscriptionId" } },
+  },
+  SimulationConfigSubscriptionPauseOptionsConfigCreate: {
+    type: "object",
+    properties: {
+      effectiveFrom: { allOf: [{ ref: "SimulationConfigSubscriptionPauseOptionsEffectiveFrom" }] },
+    },
+  },
+  SimulationConfigSubscriptionPauseConfigCreate: {
+    type: "object",
+    properties: {
+      entities: { allOf: [{ ref: "SimulationConfigSubscriptionPauseEntitiesConfigCreate" }] },
+      options: { allOf: [{ ref: "SimulationConfigSubscriptionPauseOptionsConfigCreate" }] },
+    },
+  },
+  SimulationConfigSubscriptionPauseCreate: {
+    type: "object",
+    properties: { subscriptionPause: { ref: "SimulationConfigSubscriptionPauseConfigCreate" } },
+  },
+  SimulationConfigSubscriptionRenewalCreateSubscriptionRenewalEntities: {
+    type: "object",
+    properties: { subscriptionId: { ref: "SubscriptionId" } },
+  },
+  SimulationConfigOptionsPaymentSuccess: {
+    type: "object",
+    properties: {
+      paymentOutcome: { allOf: [{ ref: "SimulationConfigOptionsPaymentSuccessPaymentOutcome" }] },
+    },
+  },
+  SimulationConfigOptionsPaymentFailed: {
+    type: "object",
+    properties: {
+      paymentOutcome: { allOf: [{ ref: "SimulationConfigOptionsPaymentFailedPaymentOutcome" }] },
+      dunningExhaustedAction: {
+        allOf: [{ ref: "SimulationConfigOptionsPaymentFailedDunningExhaustedAction" }],
+      },
+    },
+  },
+  SimulationConfigOptionsPaymentRecoveredExisting: {
+    type: "object",
+    properties: {
+      paymentOutcome: {
+        allOf: [{ ref: "SimulationConfigOptionsPaymentRecoveredExistingPaymentOutcome" }],
+      },
+    },
+  },
+  SimulationConfigOptionsPaymentRecoveredUpdated: {
+    type: "object",
+    properties: {
+      paymentOutcome: {
+        allOf: [{ ref: "SimulationConfigOptionsPaymentRecoveredUpdatedPaymentOutcome" }],
+      },
+    },
+  },
+  SimulationConfigSubscriptionRenewalCreateSubscriptionRenewal: {
+    type: "object",
+    properties: {
+      entities: {
+        allOf: [{ ref: "SimulationConfigSubscriptionRenewalCreateSubscriptionRenewalEntities" }],
+      },
+      options: {
+        oneOf: [
+          { ref: "SimulationConfigOptionsPaymentSuccess" },
+          { ref: "SimulationConfigOptionsPaymentFailed" },
+          { ref: "SimulationConfigOptionsPaymentRecoveredExisting" },
+          { ref: "SimulationConfigOptionsPaymentRecoveredUpdated" },
+        ],
+      },
+    },
+  },
+  SimulationConfigSubscriptionRenewalCreate: {
+    type: "object",
+    properties: {
+      subscriptionRenewal: {
+        allOf: [{ ref: "SimulationConfigSubscriptionRenewalCreateSubscriptionRenewal" }],
+      },
+    },
+  },
+  SimulationConfigSubscriptionResumeCreateSubscriptionResumeEntities: {
+    type: "object",
+    properties: { subscriptionId: { ref: "SubscriptionId" } },
+  },
+  SimulationConfigSubscriptionResumeCreateSubscriptionResume: {
+    type: "object",
+    properties: {
+      entities: {
+        allOf: [{ ref: "SimulationConfigSubscriptionResumeCreateSubscriptionResumeEntities" }],
+      },
+      options: {
+        oneOf: [
+          { ref: "SimulationConfigOptionsPaymentSuccess" },
+          { ref: "SimulationConfigOptionsPaymentFailed" },
+          { ref: "SimulationConfigOptionsPaymentRecoveredExisting" },
+          { ref: "SimulationConfigOptionsPaymentRecoveredUpdated" },
+        ],
+      },
+    },
+  },
+  SimulationConfigSubscriptionResumeCreate: {
+    type: "object",
+    properties: {
+      subscriptionResume: {
+        allOf: [{ ref: "SimulationConfigSubscriptionResumeCreateSubscriptionResume" }],
+      },
+    },
+  },
+  SimulationScenarioCreateConfig: {
+    oneOf: [
+      { ref: "SimulationConfigSubscriptionCancellationCreate" },
+      { ref: "SimulationConfigSubscriptionCreationCreate" },
+      { ref: "SimulationConfigSubscriptionPauseCreate" },
+      { ref: "SimulationConfigSubscriptionRenewalCreate" },
+      { ref: "SimulationConfigSubscriptionResumeCreate" },
+    ],
+  },
+  SimulationScenarioEventsCreate: {
+    type: "object",
+    required: ["notificationSettingId", "name", "type"],
+    properties: {
+      notificationSettingId: { allOf: [{ ref: "NotificationSettingId" }] },
+      type: { allOf: [{ ref: "SimulationScenarioEventsType" }] },
+      config: { allOf: [{ ref: "SimulationScenarioCreateConfig" }] },
+    },
+  },
+  SimulationCreate: {
+    oneOf: [{ ref: "SimulationStandardEventsCreate" }, { ref: "SimulationScenarioEventsCreate" }],
+  },
+  SimulationStandardEventsUpdate: {
+    type: "object",
+    properties: {
+      notificationSettingId: { allOf: [{ ref: "NotificationSettingId" }] },
+      status: { ref: "Status" },
+      type: { allOf: [{ ref: "EventTypeName" }] },
+    },
+  },
+  SimulationScenarioEventsUpdate: {
+    type: "object",
+    properties: {
+      notificationSettingId: { allOf: [{ ref: "NotificationSettingId" }] },
+      status: { ref: "Status" },
+      type: { allOf: [{ ref: "SimulationScenarioEventsType" }] },
+      config: { allOf: [{ ref: "SimulationScenarioCreateConfig" }] },
+    },
+  },
+  SimulationUpdate: {
+    oneOf: [{ ref: "SimulationStandardEventsUpdate" }, { ref: "SimulationScenarioEventsUpdate" }],
+  },
+  SimulationRunId: { type: "string", pattern: "^ntfsimrun_[a-z\\d]{26}$" },
+  SimulationEventId: { type: "string", pattern: "^ntfsimevt_[a-z\\d]{26}$" },
+  SimulationEventRequest: { type: "object", required: ["body"] },
+  SimulationEventResponse: { type: "object", required: ["body", "statusCode"] },
+  SimulationEvent: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "eventType",
+      "payload",
+      "request",
+      "response",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "SimulationEventId" }] },
+      status: { allOf: [{ ref: "SimulationEventStatus" }] },
+      eventType: { allOf: [{ ref: "EventTypeName" }] },
+      request: { ref: "SimulationEventRequest" },
+      response: { ref: "SimulationEventResponse" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  SimulationRunSingleEventIncludesModel: {
+    type: "object",
+    required: ["id", "status", "createdAt", "updatedAt", "type"],
+    properties: {
+      id: { allOf: [{ ref: "SimulationRunId" }] },
+      status: { ref: "SimulationRunStatus" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      type: { allOf: [{ ref: "EventTypeName" }] },
+      events: { type: "array", items: { ref: "SimulationEvent" } },
+    },
+  },
+  SimulationRunScenarioIncludesModel: {
+    type: "object",
+    required: ["id", "status", "createdAt", "updatedAt", "type"],
+    properties: {
+      id: { allOf: [{ ref: "SimulationRunId" }] },
+      status: { ref: "SimulationRunStatus" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      type: { allOf: [{ ref: "SimulationScenarioEventsType" }] },
+      events: { type: "array", items: { ref: "SimulationEvent" } },
+    },
+  },
+  SimulationRunIncludes: {
+    oneOf: [
+      { ref: "SimulationRunSingleEventIncludesModel" },
+      { ref: "SimulationRunScenarioIncludesModel" },
+    ],
+  },
+  SimulationRunSingleEventModel: {
+    type: "object",
+    required: ["id", "status", "createdAt", "updatedAt", "type"],
+    properties: {
+      id: { allOf: [{ ref: "SimulationRunId" }] },
+      status: { ref: "SimulationRunStatus" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      type: { allOf: [{ ref: "EventTypeName" }] },
+    },
+  },
+  SimulationRunScenarioModel: {
+    type: "object",
+    required: ["id", "status", "createdAt", "updatedAt", "type"],
+    properties: {
+      id: { allOf: [{ ref: "SimulationRunId" }] },
+      status: { ref: "SimulationRunStatus" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      type: { allOf: [{ ref: "SimulationScenarioEventsType" }] },
+    },
+  },
+  SimulationRun: {
+    oneOf: [{ ref: "SimulationRunSingleEventModel" }, { ref: "SimulationRunScenarioModel" }],
+  },
+  SubscriptionHistoryId: { type: "string", pattern: "^subhis_[a-z\\d]{26}$" },
+  SubscriptionHistoryGroupId: { type: "string", pattern: "^subhisgrp_[a-z\\d]{26}$" },
+  Actor: {
+    type: "object",
+    required: ["type", "id"],
+    properties: { type: { allOf: [{ ref: "ActorType" }] } },
+  },
+  SubscriptionHistoryReason: { ref: "SubscriptionHistoryReasonEnum" },
+  SubscriptionHistoryDetailSubscriptionActivated: {
+    type: "object",
+    required: [
+      "action",
+      "status",
+      "firstBilledAt",
+      "nextBilledAt",
+      "currentBillingPeriod",
+      "transactionId",
+    ],
+    properties: {
+      status: { allOf: [{ ref: "StatusSubscription" }] },
+      firstBilledAt: { ref: "Timestamp" },
+      nextBilledAt: { ref: "Timestamp" },
+      currentBillingPeriod: { allOf: [{ ref: "TimePeriod" }] },
+      transactionId: { allOf: [{ ref: "TransactionId" }] },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionAddressUpdated: {
+    type: "object",
+    required: ["action", "address"],
+    properties: { address: { allOf: [{ ref: "Address" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionBillingCycleUpdated: {
+    type: "object",
+    required: ["action", "billingCycle", "currentBillingPeriod", "nextBilledAt"],
+    properties: {
+      billingCycle: { allOf: [{ ref: "Duration2" }] },
+      currentBillingPeriod: { allOf: [{ ref: "TimePeriod" }] },
+      nextBilledAt: { ref: "Timestamp" },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionBillingDateUpdated: {
+    type: "object",
+    required: [
+      "action",
+      "nextBilledAt",
+      "currentBillingPeriod",
+      "transactionId",
+      "prorationBillingMode",
+    ],
+    properties: {
+      nextBilledAt: { ref: "Timestamp" },
+      currentBillingPeriod: { allOf: [{ ref: "TimePeriod" }] },
+      transactionId: { ref: "TransactionId" },
+      prorationBillingMode: { allOf: [{ ref: "SubscriptionUpdateProrationBillingMode" }] },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionBillingDetailsUpdated: {
+    type: "object",
+    required: ["action", "billingDetails"],
+    properties: { billingDetails: { allOf: [{ ref: "BillingDetails" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionBusinessAdded: {
+    type: "object",
+    required: ["action", "business"],
+    properties: { business: { allOf: [{ ref: "Business" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionBusinessRemoved: {
+    type: "object",
+    required: ["action", "business"],
+    properties: { business: { allOf: [{ ref: "Business" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionBusinessUpdated: {
+    type: "object",
+    required: ["action", "business"],
+    properties: { business: { allOf: [{ ref: "Business" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionCanceled: {
+    type: "object",
+    required: ["action", "effectiveFrom"],
+    properties: { effectiveFrom: { ref: "SubscriptionHistoryCanceledEffectiveFrom" } },
+  },
+  SubscriptionHistoryDetailSubscriptionCollectionModeUpdated: {
+    type: "object",
+    required: ["action", "collectionMode"],
+    properties: { collectionMode: { allOf: [{ ref: "CollectionMode" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionConsentRequirementGranted: {
+    type: "object",
+    required: ["action", "consentRequirement"],
+    properties: { consentRequirement: { allOf: [{ ref: "SubscriptionConsentRequirement" }] } },
+  },
+  SubscriptionHistoryDetailItem: {
+    type: "object",
+    required: ["price", "quantity"],
+    properties: { price: { allOf: [{ ref: "Price" }] } },
+  },
+  SubscriptionHistoryDiscount: {
+    type: "object",
+    required: ["discount", "type", "startsAt", "endsAt"],
+    properties: {
+      discount: { allOf: [{ ref: "Discount" }] },
+      type: { allOf: [{ ref: "SubscriptionHistoryDiscountType" }] },
+      startsAt: { allOf: [{ ref: "Timestamp" }] },
+      endsAt: { ref: "Timestamp" },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionCreated: {
+    type: "object",
+    required: [
+      "action",
+      "status",
+      "collectionMode",
+      "billingDetails",
+      "customer",
+      "address",
+      "business",
+      "currencyCode",
+      "currentBillingPeriod",
+      "billingCycle",
+      "items",
+      "customData",
+      "discount",
+      "hasPaymentMethod",
+    ],
+    properties: {
+      status: { ref: "StatusSubscription" },
+      collectionMode: { ref: "CollectionMode" },
+      billingDetails: { ref: "BillingDetails" },
+      customer: { ref: "Customer" },
+      address: { ref: "Address" },
+      business: { ref: "Business" },
+      currencyCode: { ref: "CurrencyCode" },
+      currentBillingPeriod: { ref: "TimePeriod" },
+      billingCycle: { ref: "Duration2" },
+      items: { type: "array", nullable: true, items: { ref: "SubscriptionHistoryDetailItem" } },
+      discount: { ref: "SubscriptionHistoryDiscount" },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionCurrencyUpdated: {
+    type: "object",
+    required: ["action", "currencyCode"],
+    properties: { currencyCode: { allOf: [{ ref: "CurrencyCode" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionCustomDataUpdated: {
+    type: "object",
+    required: ["action", "customData"],
+  },
+  SubscriptionHistoryDetailSubscriptionCustomerUpdated: {
+    type: "object",
+    required: ["action", "customer"],
+    properties: { customer: { allOf: [{ ref: "Customer" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionDiscountAdded: {
+    type: "object",
+    required: ["action", "discount"],
+    properties: { discount: { allOf: [{ ref: "SubscriptionHistoryDiscount" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionDiscountExpired: {
+    type: "object",
+    required: ["action", "discount"],
+    properties: { discount: { allOf: [{ ref: "SubscriptionHistoryDiscount" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionDiscountRemoved: {
+    type: "object",
+    required: ["action", "discount"],
+    properties: { discount: { allOf: [{ ref: "SubscriptionHistoryDiscount" }] } },
+  },
+  SubscriptionHistoryItemUpdateSummary: { type: "object", required: ["quantityDelta"] },
+  SubscriptionHistoryDetailSubscriptionItemAdded: {
+    type: "object",
+    required: [
+      "action",
+      "price",
+      "quantity",
+      "updateSummary",
+      "prorationBillingMode",
+      "onPaymentFailure",
+      "transactionId",
+    ],
+    properties: {
+      price: { allOf: [{ ref: "Price" }] },
+      updateSummary: { allOf: [{ ref: "SubscriptionHistoryItemUpdateSummary" }] },
+      prorationBillingMode: { allOf: [{ ref: "SubscriptionUpdateProrationBillingMode" }] },
+      onPaymentFailure: { allOf: [{ ref: "SubscriptionOnPaymentFailure" }] },
+      transactionId: { ref: "TransactionId" },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionItemQuantityUpdated: {
+    type: "object",
+    required: [
+      "action",
+      "price",
+      "quantity",
+      "updateSummary",
+      "prorationBillingMode",
+      "onPaymentFailure",
+      "transactionId",
+    ],
+    properties: {
+      price: { allOf: [{ ref: "Price" }] },
+      updateSummary: { allOf: [{ ref: "SubscriptionHistoryItemUpdateSummary" }] },
+      prorationBillingMode: { allOf: [{ ref: "SubscriptionUpdateProrationBillingMode" }] },
+      onPaymentFailure: { allOf: [{ ref: "SubscriptionOnPaymentFailure" }] },
+      transactionId: { ref: "TransactionId" },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionItemRemoved: {
+    type: "object",
+    required: [
+      "action",
+      "price",
+      "quantity",
+      "updateSummary",
+      "prorationBillingMode",
+      "onPaymentFailure",
+      "transactionId",
+    ],
+    properties: {
+      price: { allOf: [{ ref: "Price" }] },
+      updateSummary: { allOf: [{ ref: "SubscriptionHistoryItemUpdateSummary" }] },
+      prorationBillingMode: { allOf: [{ ref: "SubscriptionUpdateProrationBillingMode" }] },
+      onPaymentFailure: { allOf: [{ ref: "SubscriptionOnPaymentFailure" }] },
+      transactionId: { ref: "TransactionId" },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionOneOffChargeApplied: {
+    type: "object",
+    required: ["action", "effectiveFrom", "items", "onPaymentFailure", "transactionId"],
+    properties: {
+      effectiveFrom: { allOf: [{ ref: "SubscriptionHistoryOneOffChargeAppliedEffectiveFrom" }] },
+      items: { type: "array", items: { ref: "SubscriptionHistoryDetailItem" } },
+      onPaymentFailure: { allOf: [{ ref: "SubscriptionOnPaymentFailure" }] },
+      transactionId: { ref: "TransactionId" },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionPastDue: {
+    type: "object",
+    required: ["action", "status", "transactionId"],
+    properties: {
+      status: { allOf: [{ ref: "StatusSubscription" }] },
+      transactionId: { allOf: [{ ref: "TransactionId" }] },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionPaused: {
+    type: "object",
+    required: ["action", "effectiveFrom", "status"],
+    properties: {
+      effectiveFrom: { allOf: [{ ref: "SubscriptionHistoryPausedEffectiveFrom" }] },
+      status: { allOf: [{ ref: "StatusSubscription" }] },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionPaymentAttempted: {
+    type: "object",
+    required: ["action", "operation", "transactionId"],
+    properties: {
+      operation: { allOf: [{ ref: "SubscriptionHistoryPaymentAttemptedOperation" }] },
+      transactionId: { allOf: [{ ref: "TransactionId" }] },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionPaymentMethodAdded: { type: "object", required: ["action"] },
+  SubscriptionHistoryDetailSubscriptionPaymentMethodRemoved: {
+    type: "object",
+    required: ["action"],
+  },
+  SubscriptionHistoryDetailSubscriptionPaymentMethodUpdated: {
+    type: "object",
+    required: ["action"],
+  },
+  SubscriptionHistoryDetailSubscriptionRenewed: {
+    type: "object",
+    required: ["action", "nextBilledAt", "currentBillingPeriod", "transactionId"],
+    properties: {
+      nextBilledAt: { allOf: [{ ref: "Timestamp" }] },
+      currentBillingPeriod: { allOf: [{ ref: "TimePeriod" }] },
+      transactionId: { allOf: [{ ref: "TransactionId" }] },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionResumed: {
+    type: "object",
+    required: ["action", "status", "onResume"],
+    properties: {
+      status: { allOf: [{ ref: "StatusSubscription" }] },
+      onResume: { allOf: [{ ref: "SubscriptionOnResume" }] },
+    },
+  },
+  SubscriptionHistoryDetailSubscriptionScheduledChangeAdded: {
+    type: "object",
+    required: ["action", "scheduledChange"],
+    properties: { scheduledChange: { allOf: [{ ref: "SubscriptionScheduledChange" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionScheduledChangeRemoved: {
+    type: "object",
+    required: ["action", "scheduledChange"],
+    properties: { scheduledChange: { allOf: [{ ref: "SubscriptionScheduledChange" }] } },
+  },
+  SubscriptionHistoryDetailSubscriptionScheduledChangeUpdated: {
+    type: "object",
+    required: ["action", "scheduledChange"],
+    properties: { scheduledChange: { allOf: [{ ref: "SubscriptionScheduledChange" }] } },
+  },
+  SubscriptionHistoryDetail: { ref: "SubscriptionHistoryDetail" },
+  SubscriptionHistory: {
+    type: "object",
+    required: [
+      "id",
+      "groupId",
+      "subscriptionId",
+      "occurredAt",
+      "source",
+      "actor",
+      "reason",
+      "detail",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "SubscriptionHistoryId" }] },
+      groupId: { allOf: [{ ref: "SubscriptionHistoryGroupId" }] },
+      subscriptionId: { allOf: [{ ref: "SubscriptionId" }] },
+      occurredAt: { allOf: [{ ref: "Timestamp" }] },
+      source: { allOf: [{ ref: "ActionSource" }] },
+      actor: { allOf: [{ ref: "Actor" }] },
+      reason: { allOf: [{ ref: "SubscriptionHistoryReason" }] },
+      detail: { allOf: [{ ref: "SubscriptionHistoryDetail" }] },
+    },
+  },
+  SubscriptionIncludes: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "customerId",
+      "addressId",
+      "businessId",
+      "currencyCode",
+      "createdAt",
+      "updatedAt",
+      "startedAt",
+      "firstBilledAt",
+      "nextBilledAt",
+      "pausedAt",
+      "canceledAt",
+      "discount",
+      "collectionMode",
+      "billingDetails",
+      "currentBillingPeriod",
+      "billingCycle",
+      "scheduledChange",
+      "managementUrls",
+      "items",
+      "customData",
+      "importMeta",
+      "consentRequirements",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "SubscriptionId" }] },
+      status: { allOf: [{ ref: "StatusSubscription" }] },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      addressId: { allOf: [{ ref: "AddressId" }] },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      startedAt: { ref: "Timestamp" },
+      firstBilledAt: { ref: "Timestamp" },
+      nextBilledAt: { ref: "Timestamp" },
+      pausedAt: { ref: "Timestamp" },
+      canceledAt: { ref: "Timestamp" },
+      discount: { ref: "SubscriptionDiscount" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      billingDetails: { ref: "BillingDetails" },
+      currentBillingPeriod: { ref: "TimePeriod" },
+      billingCycle: { allOf: [{ ref: "Duration2" }] },
+      scheduledChange: { ref: "SubscriptionScheduledChange" },
+      managementUrls: { allOf: [{ ref: "SubscriptionManagementUrls" }] },
+      items: { type: "array", minItems: 1, maxItems: 100, items: { ref: "ItemSubscription" } },
+      importMeta: { ref: "ImportMetaSubscription" },
+      consentRequirements: { type: "array", items: { ref: "SubscriptionConsentRequirement" } },
+      nextTransaction: { ref: "SubscriptionNextTransaction" },
+      recurringTransactionDetails: { allOf: [{ ref: "TransactionPreviewDetails" }] },
+    },
+  },
+  Subscription: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "customerId",
+      "addressId",
+      "businessId",
+      "currencyCode",
+      "createdAt",
+      "updatedAt",
+      "startedAt",
+      "firstBilledAt",
+      "nextBilledAt",
+      "pausedAt",
+      "canceledAt",
+      "discount",
+      "collectionMode",
+      "billingDetails",
+      "currentBillingPeriod",
+      "billingCycle",
+      "scheduledChange",
+      "managementUrls",
+      "items",
+      "customData",
+      "importMeta",
+      "consentRequirements",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "SubscriptionId" }] },
+      status: { allOf: [{ ref: "StatusSubscription" }] },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      addressId: { allOf: [{ ref: "AddressId" }] },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      startedAt: { ref: "Timestamp" },
+      firstBilledAt: { ref: "Timestamp" },
+      nextBilledAt: { ref: "Timestamp" },
+      pausedAt: { ref: "Timestamp" },
+      canceledAt: { ref: "Timestamp" },
+      discount: { ref: "SubscriptionDiscount" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      billingDetails: { ref: "BillingDetails" },
+      currentBillingPeriod: { ref: "TimePeriod" },
+      billingCycle: { allOf: [{ ref: "Duration2" }] },
+      scheduledChange: { ref: "SubscriptionScheduledChange" },
+      managementUrls: { allOf: [{ ref: "SubscriptionManagementUrls" }] },
+      items: { type: "array", minItems: 1, maxItems: 100, items: { ref: "ItemSubscription" } },
+      importMeta: { ref: "ImportMetaSubscription" },
+      consentRequirements: { type: "array", items: { ref: "SubscriptionConsentRequirement" } },
+    },
+  },
+  BillingDetailsCreate: {
+    type: "object",
+    required: ["paymentTerms"],
+    properties: {
+      purchaseOrderNumber: { type: "string", maxLength: 100 },
+      additionalInformation: { type: "string", nullable: true, maxLength: 1500 },
+      paymentTerms: { allOf: [{ ref: "Duration2" }] },
+    },
+  },
+  AddressPreviewCreate: {
+    type: "object",
+    required: ["countryCode"],
+    properties: {
+      postalCode: { type: "string", nullable: true, maxLength: 200 },
+      countryCode: { allOf: [{ ref: "CountryCode" }] },
+    },
+  },
+  SubscriptionUpdateDiscount: {
+    type: "object",
+    required: ["id", "effectiveFrom"],
+    properties: { id: { ref: "DiscountId" }, effectiveFrom: { allOf: [{ ref: "EffectiveFrom" }] } },
+  },
+  BillingDetailsUpdate: {
+    type: "object",
+    properties: {
+      purchaseOrderNumber: { type: "string", maxLength: 100 },
+      additionalInformation: { type: "string", nullable: true, maxLength: 1500 },
+      paymentTerms: { allOf: [{ ref: "Duration2" }] },
+    },
+  },
+  SubscriptionUpdateItem: {
+    type: "object",
+    required: ["priceId"],
+    properties: {
+      priceId: { allOf: [{ ref: "PriceId" }] },
+      quantity: { type: "number", minimum: 1 },
+    },
+  },
+  SubscriptionItemCreateWithPrice: {
+    type: "object",
+    required: ["quantity", "price"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      price: { allOf: [{ ref: "TransactionPriceCreateWithProductId" }] },
+    },
+  },
+  TransactionSubscriptionProductCreate: {
+    type: "object",
+    required: ["name", "taxCategory"],
+    properties: {
+      name: { type: "string", minLength: 1, maxLength: 200 },
+      description: { type: "string", nullable: true, maxLength: 2048 },
+      taxCategory: { ref: "TaxCategory" },
+      imageUrl: { anyOf: [{ ref: "ImageUrl" }, { ref: "EmptyString" }] },
+    },
+  },
+  TransactionPriceCreateWithProduct: {
+    type: "object",
+    required: ["description", "unitPrice", "product"],
+    properties: {
+      description: { type: "string", minLength: 2, maxLength: 500 },
+      name: { type: "string", nullable: true, minLength: 1, maxLength: 150 },
+      billingCycle: { ref: "Duration2" },
+      trialPeriod: { ref: "Duration2" },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", maxItems: 250, items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      product: { allOf: [{ ref: "TransactionSubscriptionProductCreate" }] },
+    },
+  },
+  SubscriptionItemCreateWithPriceAndProduct: {
+    type: "object",
+    required: ["quantity", "price"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      price: { allOf: [{ ref: "TransactionPriceCreateWithProduct" }] },
+    },
+  },
+  SubscriptionUpdateItems: {
+    oneOf: [
+      { ref: "SubscriptionUpdateItem" },
+      { ref: "SubscriptionItemCreateWithPrice" },
+      { ref: "SubscriptionItemCreateWithPriceAndProduct" },
+    ],
+  },
+  SubscriptionUpdate: {
+    type: "object",
+    properties: {
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      addressId: { allOf: [{ ref: "AddressId" }] },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      nextBilledAt: { allOf: [{ ref: "Timestamp" }] },
+      discount: { ref: "SubscriptionUpdateDiscount" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      billingDetails: { ref: "BillingDetailsUpdate" },
+      items: {
+        type: "array",
+        minItems: 1,
+        maxItems: 100,
+        items: { ref: "SubscriptionUpdateItems" },
+      },
+      prorationBillingMode: { ref: "SubscriptionUpdateProrationBillingMode" },
+      onPaymentFailure: { allOf: [{ ref: "SubscriptionOnPaymentFailure" }] },
+    },
+  },
+  SubscriptionCancel: { type: "object", properties: { effectiveFrom: { ref: "EffectiveFrom" } } },
+  SubscriptionPause: {
+    type: "object",
+    properties: {
+      effectiveFrom: { ref: "EffectiveFrom" },
+      resumeAt: { ref: "Timestamp" },
+      onResume: { allOf: [{ ref: "SubscriptionOnResume" }] },
+    },
+  },
+  SubscriptionResumeOnDate: {
+    type: "object",
+    required: ["effectiveFrom"],
+    properties: {
+      effectiveFrom: { allOf: [{ ref: "Timestamp" }] },
+      onResume: { allOf: [{ ref: "SubscriptionOnResume" }] },
+    },
+  },
+  SubscriptionResumeImmediately: {
+    type: "object",
+    required: ["effectiveFrom"],
+    properties: {
+      effectiveFrom: { ref: "EffectiveFromImmediately" },
+      onResume: { allOf: [{ ref: "SubscriptionOnResume" }] },
+    },
+  },
+  SubscriptionResume: {
+    oneOf: [{ ref: "SubscriptionResumeOnDate" }, { ref: "SubscriptionResumeImmediately" }],
+  },
+  TransactionAdjustmentsTotalsIncludeBreakdown: {
+    type: "object",
+    required: ["credit", "refund", "chargeback"],
+  },
+  TransactionAdjustmentsTotalsInclude: {
+    type: "object",
+    required: [
+      "subtotal",
+      "tax",
+      "total",
+      "fee",
+      "retainedFee",
+      "earnings",
+      "breakdown",
+      "currencyCode",
+    ],
+    properties: {
+      breakdown: { allOf: [{ ref: "TransactionAdjustmentsTotalsIncludeBreakdown" }] },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+    },
+  },
+  SubscriptionTransactionIncludes: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "customerId",
+      "addressId",
+      "businessId",
+      "customData",
+      "currencyCode",
+      "origin",
+      "subscriptionId",
+      "invoiceId",
+      "invoiceNumber",
+      "collectionMode",
+      "discountId",
+      "billingDetails",
+      "billingPeriod",
+      "items",
+      "details",
+      "payments",
+      "checkout",
+      "createdAt",
+      "updatedAt",
+      "billedAt",
+      "revisedAt",
+      "adjustments",
+      "availablePaymentMethods",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "TransactionId" }] },
+      status: { ref: "TransactionStatus" },
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      origin: { allOf: [{ ref: "TransactionOrigin" }] },
+      subscriptionId: { ref: "SubscriptionId" },
+      invoiceId: { type: "string", nullable: true, pattern: "^inv_[a-z\\d]{26}$" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      discountId: { ref: "DiscountId" },
+      billingDetails: { ref: "BillingDetails" },
+      billingPeriod: { ref: "TimePeriod" },
+      items: { type: "array", minItems: 1, maxItems: 100, items: { ref: "TransactionItem" } },
+      details: { allOf: [{ ref: "TransactionDetails" }] },
+      payments: { type: "array", items: { ref: "TransactionPaymentAttempt" } },
+      checkout: { ref: "TransactionCheckout" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      billedAt: { ref: "Timestamp" },
+      revisedAt: { ref: "Timestamp" },
+      customer: { allOf: [{ ref: "Customer" }] },
+      address: { allOf: [{ ref: "Address" }] },
+      business: { allOf: [{ ref: "Business" }] },
+      discount: { allOf: [{ ref: "Discount" }] },
+      adjustments: { type: "array", items: { ref: "Adjustment" } },
+      adjustmentsTotals: { allOf: [{ ref: "TransactionAdjustmentsTotalsInclude" }] },
+      availablePaymentMethods: { type: "array", items: { ref: "PaymentMethodType" } },
+    },
+  },
+  UpdateSummaryResult: {
+    type: "object",
+    required: ["action", "amount", "currencyCode"],
+    properties: {
+      action: { allOf: [{ ref: "UpdateSummaryResultAction" }] },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+    },
+  },
+  UpdateSummary: {
+    type: "object",
+    required: ["credit", "charge", "result"],
+    properties: {
+      credit: { allOf: [{ ref: "Money" }] },
+      charge: { allOf: [{ ref: "Money" }] },
+      result: { allOf: [{ ref: "UpdateSummaryResult" }] },
+    },
+  },
+  SubscriptionPreview: {
+    type: "object",
+    required: [
+      "status",
+      "customerId",
+      "addressId",
+      "businessId",
+      "currencyCode",
+      "createdAt",
+      "updatedAt",
+      "startedAt",
+      "firstBilledAt",
+      "nextBilledAt",
+      "pausedAt",
+      "canceledAt",
+      "discount",
+      "collectionMode",
+      "billingDetails",
+      "currentBillingPeriod",
+      "billingCycle",
+      "scheduledChange",
+      "managementUrls",
+      "items",
+      "customData",
+      "immediateTransaction",
+      "nextTransaction",
+      "recurringTransactionDetails",
+      "updateSummary",
+      "importMeta",
+      "consentRequirements",
+    ],
+    properties: {
+      status: { allOf: [{ ref: "StatusSubscription" }] },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      addressId: { allOf: [{ ref: "AddressId" }] },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      startedAt: { ref: "Timestamp" },
+      firstBilledAt: { ref: "Timestamp" },
+      nextBilledAt: { ref: "Timestamp" },
+      pausedAt: { ref: "Timestamp" },
+      canceledAt: { ref: "Timestamp" },
+      discount: { ref: "SubscriptionDiscount" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      billingDetails: { ref: "BillingDetails" },
+      currentBillingPeriod: { ref: "TimePeriod" },
+      billingCycle: { allOf: [{ ref: "Duration2" }] },
+      scheduledChange: { ref: "SubscriptionScheduledChange" },
+      managementUrls: { allOf: [{ ref: "SubscriptionManagementUrls" }] },
+      items: { type: "array", minItems: 1, maxItems: 100, items: { ref: "ItemSubscription" } },
+      immediateTransaction: { ref: "SubscriptionNextTransaction" },
+      nextTransaction: { ref: "SubscriptionNextTransaction" },
+      recurringTransactionDetails: { allOf: [{ ref: "TransactionPreviewDetails" }] },
+      updateSummary: { ref: "UpdateSummary" },
+      importMeta: { ref: "ImportMetaSubscription" },
+      consentRequirements: { type: "array", items: { ref: "SubscriptionConsentRequirement" } },
+    },
+  },
+  SubscriptionItemCreateWithPriceIdModel: {
+    type: "object",
+    required: ["quantity", "priceId"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      priceId: { allOf: [{ ref: "PriceId" }] },
+    },
+  },
+  SubscriptionChargeCreateWithPriceInternalPriceModel: {
+    type: "object",
+    required: ["productId", "description", "unitPrice"],
+    properties: {
+      productId: { allOf: [{ ref: "ProductId" }] },
+      description: { type: "string", minLength: 2, maxLength: 200 },
+      name: { type: "string", nullable: true, minLength: 1, maxLength: 50 },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+    },
+  },
+  SubscriptionChargeCreateWithPriceModel: {
+    type: "object",
+    required: ["quantity", "price"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      price: { allOf: [{ ref: "SubscriptionChargeCreateWithPriceInternalPriceModel" }] },
+    },
+  },
+  SubscriptionChargeCreateWithPriceAndProductPrice: {
+    type: "object",
+    required: ["description", "unitPrice", "product"],
+    properties: {
+      description: { type: "string", minLength: 2, maxLength: 200 },
+      name: { type: "string", nullable: true, minLength: 1, maxLength: 50 },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      product: { allOf: [{ ref: "TransactionSubscriptionProductCreate" }] },
+    },
+  },
+  SubscriptionChargeCreateWithPriceAndProductModel: {
+    type: "object",
+    required: ["quantity", "price"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      price: { allOf: [{ ref: "SubscriptionChargeCreateWithPriceAndProductPrice" }] },
+    },
+  },
+  SubscriptionChargeItems: {
+    oneOf: [
+      { ref: "SubscriptionItemCreateWithPriceIdModel" },
+      { ref: "SubscriptionChargeCreateWithPriceModel" },
+      { ref: "SubscriptionChargeCreateWithPriceAndProductModel" },
+    ],
+  },
+  SubscriptionCharge: {
+    type: "object",
+    required: ["effectiveFrom", "items"],
+    properties: {
+      effectiveFrom: { allOf: [{ ref: "EffectiveFrom" }] },
+      items: {
+        type: "array",
+        minItems: 1,
+        maxItems: 100,
+        items: { ref: "SubscriptionChargeItems" },
+      },
+      onPaymentFailure: { allOf: [{ ref: "SubscriptionOnPaymentFailure" }] },
+    },
+  },
+  TransactionIncludes: {
+    type: "object",
+    required: [
+      "id",
+      "status",
+      "customerId",
+      "addressId",
+      "businessId",
+      "customData",
+      "currencyCode",
+      "origin",
+      "subscriptionId",
+      "invoiceId",
+      "invoiceNumber",
+      "collectionMode",
+      "discountId",
+      "billingDetails",
+      "billingPeriod",
+      "items",
+      "details",
+      "payments",
+      "checkout",
+      "createdAt",
+      "updatedAt",
+      "billedAt",
+      "revisedAt",
+    ],
+    properties: {
+      id: { allOf: [{ ref: "TransactionId" }] },
+      status: { ref: "TransactionStatus" },
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      origin: { allOf: [{ ref: "TransactionOrigin" }] },
+      subscriptionId: { ref: "SubscriptionId" },
+      invoiceId: { type: "string", nullable: true, pattern: "^inv_[a-z\\d]{26}$" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      discountId: { ref: "DiscountId" },
+      billingDetails: { ref: "BillingDetails" },
+      billingPeriod: { ref: "TimePeriod" },
+      items: { type: "array", minItems: 1, maxItems: 100, items: { ref: "TransactionItem" } },
+      details: { allOf: [{ ref: "TransactionDetails" }] },
+      payments: { type: "array", items: { ref: "TransactionPaymentAttempt" } },
+      checkout: { ref: "TransactionCheckout" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      billedAt: { ref: "Timestamp" },
+      revisedAt: { ref: "Timestamp" },
+      address: { allOf: [{ ref: "Address" }] },
+      adjustments: { type: "array", items: { ref: "Adjustment" } },
+      adjustmentsTotals: { allOf: [{ ref: "TransactionAdjustmentsTotalsInclude" }] },
+      business: { allOf: [{ ref: "Business" }] },
+      customer: { allOf: [{ ref: "Customer" }] },
+      discount: { allOf: [{ ref: "Discount" }] },
+      availablePaymentMethods: { type: "array", items: { ref: "PaymentMethodType" } },
+    },
+  },
+  DiscountCustom: {
+    type: "object",
+    required: ["description", "type", "amount"],
+    properties: {
+      description: { type: "string", minLength: 1, maxLength: 500 },
+      type: { allOf: [{ ref: "DiscountType" }] },
+      maximumRecurringIntervals: { type: "integer", nullable: true, minimum: 1 },
+    },
+  },
+  TransactionItemCreateWithPriceId: {
+    type: "object",
+    required: ["quantity", "priceId"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      proration: { ref: "TransactionItemProration" },
+      priceId: { allOf: [{ ref: "PriceId" }] },
+    },
+  },
+  TransactionItemCreateWithPrice: {
+    type: "object",
+    required: ["quantity", "price"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      proration: { ref: "TransactionItemProration" },
+      price: { allOf: [{ ref: "TransactionPriceCreateWithProductId" }] },
+    },
+  },
+  TransactionItemCreateWithPriceAndProduct: {
+    type: "object",
+    required: ["quantity", "price"],
+    properties: {
+      quantity: { type: "integer", minimum: 1 },
+      proration: { ref: "TransactionItemProration" },
+      price: { allOf: [{ ref: "TransactionPriceCreateWithProduct" }] },
+    },
+  },
+  TransactionItemCreate: {
+    oneOf: [
+      { ref: "TransactionItemCreateWithPriceId" },
+      { ref: "TransactionItemCreateWithPrice" },
+      { ref: "TransactionItemCreateWithPriceAndProduct" },
+    ],
+  },
+  TransactionCheckoutCreate: {
+    type: "object",
+    properties: { url: { type: "string", nullable: true, minLength: 1, maxLength: 2048 } },
+  },
+  TransactionCreate: {
+    type: "object",
+    required: ["items"],
+    properties: {
+      id: { allOf: [{ ref: "TransactionId" }] },
+      status: { allOf: [{ ref: "TransactionStatusCreate" }] },
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { ref: "CurrencyCode" },
+      origin: { allOf: [{ ref: "TransactionOrigin" }] },
+      subscriptionId: { ref: "SubscriptionId" },
+      invoiceId: { type: "string", nullable: true, pattern: "^inv_[a-z\\d]{26}$" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      discountId: { ref: "DiscountId" },
+      discount: { ref: "DiscountCustom" },
+      billingDetails: { ref: "BillingDetailsCreate" },
+      billingPeriod: { ref: "TimePeriod" },
+      items: { type: "array", minItems: 1, maxItems: 100, items: { ref: "TransactionItemCreate" } },
+      details: { allOf: [{ ref: "TransactionDetails" }] },
+      payments: { type: "array", items: { ref: "TransactionPaymentAttempt" } },
+      checkout: { ref: "TransactionCheckoutCreate" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      billedAt: { ref: "Timestamp" },
+    },
+  },
+  TransactionItemUpdate: {
+    oneOf: [
+      { ref: "TransactionItemCreateWithPriceId" },
+      { ref: "TransactionItemCreateWithPrice" },
+      { ref: "TransactionItemCreateWithPriceAndProduct" },
+    ],
+  },
+  UpdateTransaction: {
+    type: "object",
+    properties: {
+      id: { allOf: [{ ref: "TransactionId" }] },
+      status: { allOf: [{ ref: "TransactionStatus" }] },
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { ref: "CurrencyCode" },
+      origin: { ref: "TransactionOrigin" },
+      subscriptionId: { ref: "SubscriptionId" },
+      invoiceId: { type: "string", nullable: true, pattern: "^inv_[a-z\\d]{26}$" },
+      collectionMode: { allOf: [{ ref: "CollectionMode" }] },
+      discountId: { ref: "DiscountId" },
+      discount: { ref: "DiscountCustom" },
+      billingDetails: { ref: "BillingDetailsUpdate" },
+      billingPeriod: { ref: "TimePeriod" },
+      items: { type: "array", minItems: 1, maxItems: 100, items: { ref: "TransactionItemUpdate" } },
+      details: { allOf: [{ ref: "TransactionDetails" }] },
+      payments: { type: "array", items: { ref: "TransactionPaymentAttempt" } },
+      checkout: { ref: "TransactionCheckoutCreate" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+      billedAt: { ref: "Timestamp" },
+    },
+  },
+  PricePreview: {
+    type: "object",
+    required: [
+      "id",
+      "productId",
+      "description",
+      "type",
+      "name",
+      "billingCycle",
+      "trialPeriod",
+      "taxMode",
+      "unitPrice",
+      "unitPriceOverrides",
+      "quantity",
+      "status",
+      "customData",
+      "importMeta",
+      "createdAt",
+      "updatedAt",
+    ],
+    properties: {
+      id: { ref: "PriceId" },
+      productId: { ref: "ProductId" },
+      description: { type: "string", minLength: 2, maxLength: 500 },
+      type: { allOf: [{ ref: "CatalogType" }] },
+      name: { ref: "PriceName" },
+      billingCycle: { ref: "Duration2" },
+      trialPeriod: { ref: "Duration2" },
+      taxMode: { allOf: [{ ref: "TaxMode" }] },
+      unitPrice: { allOf: [{ ref: "Money" }] },
+      unitPriceOverrides: { type: "array", maxItems: 250, items: { ref: "UnitPriceOverride" } },
+      quantity: { allOf: [{ ref: "PriceQuantity" }] },
+      status: { allOf: [{ ref: "Status" }] },
+      importMeta: { ref: "ImportMeta" },
+      createdAt: { allOf: [{ ref: "CreatedAt" }] },
+      updatedAt: { allOf: [{ ref: "UpdatedAt" }] },
+    },
+  },
+  TransactionPreviewItem: {
+    type: "object",
+    required: ["quantity", "includeInTotals", "proration", "price"],
+    properties: {
+      proration: { ref: "TransactionItemProration" },
+      price: { allOf: [{ ref: "PricePreview" }] },
+    },
+  },
+  TransactionPreview: {
+    type: "object",
+    required: [
+      "customerId",
+      "addressId",
+      "businessId",
+      "currencyCode",
+      "discountId",
+      "customerIpAddress",
+      "address",
+      "ignoreTrials",
+      "items",
+      "details",
+      "availablePaymentMethods",
+    ],
+    properties: {
+      customerId: { ref: "CustomerId" },
+      addressId: { ref: "AddressId" },
+      businessId: { ref: "BusinessId" },
+      currencyCode: { allOf: [{ ref: "CurrencyCode" }] },
+      discountId: { ref: "DiscountId" },
+      address: { ref: "AddressPreview" },
+      items: {
+        type: "array",
+        minItems: 1,
+        maxItems: 100,
+        items: { ref: "TransactionPreviewItem" },
+      },
+      details: { allOf: [{ ref: "TransactionPreviewDetails" }] },
+      availablePaymentMethods: { type: "array", items: { ref: "PaymentMethodType" } },
+    },
+  },
+  TransactionPreviewItemWithPriceIdRequest: {
+    type: "object",
+    required: ["quantity", "priceId"],
+    properties: {
+      proration: { ref: "TransactionItemProration" },
+      priceId: { allOf: [{ ref: "PriceId" }] },
+    },
+  },
+  TransactionPreviewItemWithPriceRequest: {
+    type: "object",
+    required: ["quantity", "price"],
+    properties: {
+      proration: { ref: "TransactionItemProration" },
+      price: { allOf: [{ ref: "TransactionPriceCreateWithProductId" }] },
+    },
+  },
+  TransactionPreviewItemWithPriceAndProductRequest: {
+    type: "object",
+    required: ["quantity", "price"],
+    properties: {
+      proration: { ref: "TransactionItemProration" },
+      price: { allOf: [{ ref: "TransactionPriceCreateWithProduct" }] },
+    },
+  },
+  TransactionPreviewCreateItems: {
+    oneOf: [
+      { ref: "TransactionPreviewItemWithPriceIdRequest" },
+      { ref: "TransactionPreviewItemWithPriceRequest" },
+      { ref: "TransactionPreviewItemWithPriceAndProductRequest" },
+    ],
+  },
+  TransactionPreviewCreateWithoutAddress: {
+    type: "object",
+    required: ["items"],
+    properties: {
+      customerId: { ref: "CustomerId" },
+      currencyCode: { ref: "CurrencyCode" },
+      discountId: { ref: "DiscountId" },
+      discount: { ref: "DiscountCustom" },
+      items: { type: "array", items: { ref: "TransactionPreviewCreateItems" } },
+    },
+  },
+  TransactionPreviewCreateAddress: {
+    type: "object",
+    required: ["items", "address"],
+    properties: {
+      customerId: { ref: "CustomerId" },
+      currencyCode: { ref: "CurrencyCode" },
+      discountId: { ref: "DiscountId" },
+      discount: { ref: "DiscountCustom" },
+      items: { type: "array", items: { ref: "TransactionPreviewCreateItems" } },
+      address: { allOf: [{ ref: "AddressPreviewCreate" }] },
+    },
+  },
+  TransactionPreviewCreateIpAddress: {
+    type: "object",
+    required: ["items", "customerIpAddress"],
+    properties: {
+      customerId: { ref: "CustomerId" },
+      currencyCode: { ref: "CurrencyCode" },
+      discountId: { ref: "DiscountId" },
+      discount: { ref: "DiscountCustom" },
+      items: { type: "array", items: { ref: "TransactionPreviewCreateItems" } },
+    },
+  },
+  TransactionPreviewCreatePaddleIds: {
+    type: "object",
+    required: ["items", "customerId", "addressId"],
+    properties: {
+      currencyCode: { ref: "CurrencyCode" },
+      discountId: { ref: "DiscountId" },
+      discount: { ref: "DiscountCustom" },
+      items: { type: "array", items: { ref: "TransactionPreviewCreateItems" } },
+      customerId: { allOf: [{ ref: "CustomerId" }] },
+      addressId: { allOf: [{ ref: "AddressId" }] },
+      businessId: { ref: "BusinessId" },
+    },
+  },
+  TransactionPreviewCreate: {
+    anyOf: [
+      { ref: "TransactionPreviewCreateWithoutAddress" },
+      { ref: "TransactionPreviewCreateAddress" },
+      { ref: "TransactionPreviewCreateIpAddress" },
+      { ref: "TransactionPreviewCreatePaddleIds" },
+    ],
+  },
+  TransactionReviseCustomer: { type: "object", properties: { name: { allOf: [{ ref: "Name" }] } } },
+  TransactionReviseBusiness: {
+    type: "object",
+    properties: {
+      name: { allOf: [{ ref: "Name" }] },
+      taxIdentifier: { type: "string", maxLength: 1024 },
+    },
+  },
+  TransactionReviseAddress: {
+    type: "object",
+    properties: {
+      firstLine: { type: "string", maxLength: 1024 },
+      secondLine: { type: "string", nullable: true, maxLength: 1024 },
+      city: { type: "string", maxLength: 200 },
+      region: { type: "string", maxLength: 200 },
+    },
+  },
+  TransactionRevise: {
+    type: "object",
+    properties: {
+      customer: { allOf: [{ ref: "TransactionReviseCustomer" }] },
+      business: { allOf: [{ ref: "TransactionReviseBusiness" }] },
+      address: { allOf: [{ ref: "TransactionReviseAddress" }] },
+    },
+  },
+  GetInvoicePdf: { type: "object", required: ["url"] },
+  GetInvoicePdfResponse: {
+    type: "object",
+    required: ["meta", "data"],
+    properties: { meta: { ref: "Meta" }, data: { ref: "GetInvoicePdf" } },
+  },
+  Duration2: {
+    type: "object",
+    required: ["interval", "frequency"],
+    properties: {
+      interval: { allOf: [{ ref: "DurationInterval" }] },
+      frequency: { type: "integer", minimum: 1 },
+    },
+  },
+};
+
+const isRecord = (value: unknown): value is RuntimeRecord =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const validationFailure = (field: string, message: string): never => {
+  throw new SdkValidationError(field, "required", message);
+};
+
+const requiredValue = (field: string): never =>
+  validationFailure(field, `Validation failed for '${field}': value is required`);
+
+const childField = (field: string, property: string): string =>
+  field ? `${field}.${property}` : property;
+
+const hasType = (schema: RuntimeSchema, type: string): boolean =>
+  schema.type === type || (Array.isArray(schema.type) && schema.type.includes(type));
+
+const validateNode = (value: unknown, schema: RuntimeSchema, field: string): unknown => {
+  if (value === null) {
+    if (schema.nullable === true || hasType(schema, "null")) return value;
+    return validationFailure(field, `Validation failed for '${field}': value is not nullable`);
+  }
+
+  if (schema.ref) {
+    const referenced = modelSchemas[schema.ref];
+    return referenced ? validateNode(value, referenced, field) : value;
+  }
+
+  if (schema.allOf) {
+    for (const member of schema.allOf) validateNode(value, member, field);
+  }
+
+  if (schema.oneOf || schema.anyOf) {
+    const members = schema.oneOf ?? schema.anyOf ?? [];
+    let firstError: unknown;
+    for (const member of members) {
+      try {
+        return validateNode(value, member, field);
+      } catch (error) {
+        firstError ??= error;
+      }
+    }
+    if (firstError instanceof Error) throw firstError;
+  }
+
+  if (hasType(schema, "object") || schema.properties) {
+    if (!isRecord(value)) return value;
+    for (const property of schema.required ?? []) {
+      const propertyValue = value[property];
+      if (!Object.prototype.hasOwnProperty.call(value, property) || propertyValue === undefined) {
+        requiredValue(childField(field, property));
+      }
+    }
+    for (const [property, propertySchema] of Object.entries(schema.properties ?? {})) {
+      if (Object.prototype.hasOwnProperty.call(value, property)) {
+        validateNode(value[property], propertySchema, childField(field, property));
+      }
+    }
+    if (schema.additionalProperties) {
+      for (const [property, propertyValue] of Object.entries(value)) {
+        if (!(property in (schema.properties ?? {}))) {
+          validateNode(propertyValue, schema.additionalProperties, childField(field, property));
+        }
+      }
+    }
+  }
+
+  if (hasType(schema, "array")) {
+    if (!Array.isArray(value)) return value;
+    if (schema.items) {
+      value.forEach((item, index) =>
+        validateNode(item, schema.items as RuntimeSchema, childField(field, String(index))),
+      );
+    }
+  }
+
+  if (
+    schema.minimum !== undefined ||
+    schema.maximum !== undefined ||
+    schema.exclusiveMinimum !== undefined ||
+    schema.exclusiveMaximum !== undefined ||
+    schema.multipleOf !== undefined
+  ) {
+    validateRange(field, value as number, {
+      ...(typeof schema.minimum === "number" ? { min: schema.minimum } : {}),
+      ...(typeof schema.maximum === "number" ? { max: schema.maximum } : {}),
+      ...(typeof schema.exclusiveMinimum === "number"
+        ? { exclusiveMin: schema.exclusiveMinimum }
+        : {}),
+      ...(typeof schema.exclusiveMaximum === "number"
+        ? { exclusiveMax: schema.exclusiveMaximum }
+        : {}),
+      ...(typeof schema.multipleOf === "number" ? { multipleOf: schema.multipleOf } : {}),
+    });
+  }
+
+  if (schema.minLength !== undefined || schema.maxLength !== undefined) {
+    validateLength(field, value as string, {
+      ...(schema.minLength !== undefined ? { min: schema.minLength } : {}),
+      ...(schema.maxLength !== undefined ? { max: schema.maxLength } : {}),
+    });
+  }
+
+  if (schema.minItems !== undefined || schema.maxItems !== undefined) {
+    validateItems(field, value as readonly unknown[], {
+      ...(schema.minItems !== undefined ? { min: schema.minItems } : {}),
+      ...(schema.maxItems !== undefined ? { max: schema.maxItems } : {}),
+    });
+  }
+
+  if (schema.pattern) validatePattern(field, value as string, schema.pattern);
+
+  if (schema.format === "email") validateEmail(field, value as string);
+
+  if (schema.format === "uri") validateUri(field, value as string);
+
+  if (schema.format === "date") validateDate(field, value as string);
+
+  if (schema.format === "date-time") validateDateTime(field, value as string);
+
+  return value;
+};
+
+/** Validates a decoded component model and returns the original value. */
+export function decodeModel<T>(value: unknown, typeName: string): T {
+  const schema = modelSchemas[typeName];
+  if (!schema) return value as T;
+  return validateNode(value, schema, "") as T;
+}

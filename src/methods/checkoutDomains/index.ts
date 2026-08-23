@@ -1,6 +1,7 @@
 import { CheckoutDomain, CheckoutDomainApprovalStatusQuery } from "../../types/checkout-domains";
 import { Meta, PaginatedMeta } from "../../types/shared";
-import { sdkRequest } from "../../client";
+import type { ClientConfig } from "../../client";
+import { encodePathSegment, queryValue, sdkRequest, serializeHeaders } from "../../client";
 import { validateRange } from "../../validation";
 
 export interface ListCheckoutDomainsParams {
@@ -10,13 +11,13 @@ export interface ListCheckoutDomainsParams {
   domain?: string;
   orderBy?: string;
   status?: CheckoutDomainApprovalStatusQuery[];
+  skipCount?: string;
 }
 
 /**
  * List checkout domains
  *
- * Returns a paginated list of checkout domains submitted for your account. Use the
- * query parameters to page through results.
+ * Returns a paginated list of checkout domains submitted for your account. Use the query parameters to page through results.
  *
  * @param id - Return only the IDs specified. Use a comma-separated list to get
  *   multiple entities.
@@ -36,8 +37,15 @@ export interface ListCheckoutDomainsParams {
  *   ordering: `id`, `created_at`, and `updated_at`.
  * @param status - Return entities that match the specified status. Use a
  *   comma-separated list to specify multiple status values.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listCheckoutDomains({ id, after, perPage, domain, orderBy, status }: ListCheckoutDomainsParams): Promise<{
+export async function listCheckoutDomains(
+  config: ClientConfig,
+  { id, after, perPage, domain, orderBy, status, skipCount }: ListCheckoutDomainsParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: CheckoutDomain[];
   /**
    * Information about this response.
@@ -49,23 +57,27 @@ export async function listCheckoutDomains({ id, after, perPage, domain, orderBy,
   }
 
   const _resp = await sdkRequest<{
-  data: CheckoutDomain[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: CheckoutDomain[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
     path: `/checkout-domains`,
     operationId: "listCheckoutDomains",
+    responseDecoder: "json",
     query: {
-      "id": id,
-      "after": after,
-      "per_page": perPage,
-      "domain": domain,
-      "order_by": orderBy,
-      "status": status,
+      id: queryValue(id, "form", false),
+      after: queryValue(after, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      domain: queryValue(domain, "form", false),
+      order_by: queryValue(orderBy, "form", false),
+      status: queryValue(status, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -77,12 +89,15 @@ export interface GetCheckoutDomainParams {
 /**
  * Get a checkout domain
  *
- * Returns a checkout domain using its ID. The response includes the domain's
- * approval status and payment method verification details.
+ * Returns a checkout domain using its ID. The response includes the domain's approval status and payment method verification details.
  *
  * @param domainId - Paddle ID of the checkout domain entity to work with.
  */
-export async function getCheckoutDomain({ domainId }: GetCheckoutDomainParams): Promise<{
+export async function getCheckoutDomain(
+  config: ClientConfig,
+  { domainId }: GetCheckoutDomainParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a checkout domain entity.
    */
@@ -93,18 +108,21 @@ export async function getCheckoutDomain({ domainId }: GetCheckoutDomainParams): 
   meta: Meta;
 }> {
   const _resp = await sdkRequest<{
-  /**
-   * Represents a checkout domain entity.
-   */
-  data: CheckoutDomain;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a checkout domain entity.
+     */
+    data: CheckoutDomain;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "GET",
-    path: `/checkout-domains/${encodeURIComponent(String(domainId))}`,
+    path: `/checkout-domains/${encodePathSegment(domainId)}`,
     operationId: "getCheckoutDomain",
+    responseDecoder: "json",
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -116,18 +134,68 @@ export interface DeleteCheckoutDomainParams {
 /**
  * Delete a checkout domain
  *
- * Deletes a checkout domain using its ID. Deleted checkout domains are no longer
- * able to be used to load checkouts for your account.
+ * Deletes a checkout domain using its ID. Deleted checkout domains are no longer able to be used to load checkouts for your account.
  *
  * @param domainId - Paddle ID of the checkout domain entity to work with.
  */
-export async function deleteCheckoutDomain({ domainId }: DeleteCheckoutDomainParams): Promise<any> {
-  const _resp = await sdkRequest({
+export async function deleteCheckoutDomain(
+  config: ClientConfig,
+  { domainId }: DeleteCheckoutDomainParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<void> {
+  const _resp = await sdkRequest<void>({
     method: "DELETE",
-    path: `/checkout-domains/${encodeURIComponent(String(domainId))}`,
+    path: `/checkout-domains/${encodePathSegment(domainId)}`,
     operationId: "deleteCheckoutDomain",
+    responseDecoder: "empty",
+    config,
+    signal: requestOptions?.signal,
   });
-  return _resp.data;
+  void _resp.data;
+  return;
 }
 
 export * from "./verifyPaymentMethod";
+import { CheckoutDomainsVerifyPaymentMethodNamespace } from "./verifyPaymentMethod";
+
+export class CheckoutDomainsNamespace {
+  readonly verifyPaymentMethod: CheckoutDomainsVerifyPaymentMethodNamespace;
+
+  constructor(private readonly _config: ClientConfig) {
+    this.verifyPaymentMethod = new CheckoutDomainsVerifyPaymentMethodNamespace(this._config);
+  }
+
+  /**
+   * List checkout domains
+   *
+   * Returns a paginated list of checkout domains submitted for your account. Use the query parameters to page through results.
+   */
+  list(
+    params: ListCheckoutDomainsParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listCheckoutDomains> {
+    return listCheckoutDomains(this._config, params, requestOptions);
+  }
+  /**
+   * Get a checkout domain
+   *
+   * Returns a checkout domain using its ID. The response includes the domain's approval status and payment method verification details.
+   */
+  get(
+    params: GetCheckoutDomainParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof getCheckoutDomain> {
+    return getCheckoutDomain(this._config, params, requestOptions);
+  }
+  /**
+   * Delete a checkout domain
+   *
+   * Deletes a checkout domain using its ID. Deleted checkout domains are no longer able to be used to load checkouts for your account.
+   */
+  delete(
+    params: DeleteCheckoutDomainParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof deleteCheckoutDomain> {
+    return deleteCheckoutDomain(this._config, params, requestOptions);
+  }
+}

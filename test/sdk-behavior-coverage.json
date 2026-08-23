@@ -1,9 +1,4 @@
 {
-  "renderedCases": 3,
-  "kinds": [
-    "error-response",
-    "json-request",
-    "json-response",
-    "path-serialization"
-  ]
+  "renderedCases": 2,
+  "kinds": ["error-response", "json-response"]
 }

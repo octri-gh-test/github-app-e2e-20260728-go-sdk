@@ -8,6 +8,9 @@ import type { Status } from "./shared-status";
  * Represents a business entity.
  */
 export interface Business {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: BusinessId;
   /**
    * Paddle ID for the customer related to this business, prefixed with `cus_`.
@@ -25,12 +28,21 @@ export interface Business {
    * Tax or VAT Number for this business.
    */
   taxIdentifier: string | null;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: Status;
   /**
    * List of contacts related to this business, typically used for sending invoices.
    */
   contacts: BusinessContactsItem[];
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Your own structured key-value data.
@@ -42,6 +54,9 @@ export interface Business {
   importMeta: ImportMeta | null;
 }
 
+/**
+ * Typed representation of the `BusinessContactsItem` API schema.
+ */
 export interface BusinessContactsItem {
   /**
    * Full name of this contact.

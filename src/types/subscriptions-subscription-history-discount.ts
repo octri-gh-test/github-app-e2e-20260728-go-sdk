@@ -24,4 +24,4 @@ export interface SubscriptionHistoryDiscount {
   endsAt: Timestamp | null;
 }
 
-export type SubscriptionHistoryDiscountType = "recurring" | "one-off";
+export type SubscriptionHistoryDiscountType = "recurring" | "one-off" | (string & {});

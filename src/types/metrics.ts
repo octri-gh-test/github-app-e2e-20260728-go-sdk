@@ -2,7 +2,7 @@ import type { Timestamp, UpdatedAt } from "./shared";
 
 import type { CurrencyCode } from "./shared-currency";
 
-export type MetricsInterval = "day";
+export type MetricsInterval = "day" | (string & {});
 
 /**
  * Active subscribers metrics timeseries with count for each datapoint.

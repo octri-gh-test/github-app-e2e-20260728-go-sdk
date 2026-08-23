@@ -12,4 +12,11 @@ export interface Actor {
   id: string | null;
 }
 
-export type ActorType = "customer" | "user" | "api_key" | "paddle_staff" | "publisher" | "system";
+export type ActorType =
+  | "customer"
+  | "user"
+  | "api_key"
+  | "paddle_staff"
+  | "publisher"
+  | "system"
+  | (string & {});

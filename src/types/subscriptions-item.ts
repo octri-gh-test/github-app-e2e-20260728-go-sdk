@@ -50,4 +50,4 @@ export interface ItemSubscription {
   product: Product;
 }
 
-export type ItemSubscriptionStatus = "active" | "inactive" | "trialing";
+export type ItemSubscriptionStatus = "active" | "inactive" | "trialing" | (string & {});

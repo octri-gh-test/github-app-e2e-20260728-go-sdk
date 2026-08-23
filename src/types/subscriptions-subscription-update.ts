@@ -16,7 +16,10 @@ import type { PriceId } from "./shared-price";
 
 import type { EffectiveFrom } from "./subscriptions-effective";
 
-import type { SubscriptionItemCreateWithPrice, SubscriptionItemCreateWithPriceAndProduct } from "./subscriptions-subscription-item";
+import type {
+  SubscriptionItemCreateWithPrice,
+  SubscriptionItemCreateWithPriceAndProduct,
+} from "./subscriptions-subscription-item";
 
 import type { SubscriptionOnPaymentFailure } from "./subscriptions-subscription-on";
 
@@ -76,6 +79,9 @@ export interface SubscriptionUpdate {
    * collects for payment immediately is used.
    */
   prorationBillingMode?: SubscriptionUpdateProrationBillingMode;
+  /**
+   * Optional API value serialized in the `on_payment_failure` wire field.
+   */
   onPaymentFailure?: SubscriptionOnPaymentFailure;
 }
 
@@ -94,7 +100,7 @@ export interface SubscriptionUpdateDiscount {
 }
 
 /**
- * Catalog item
+ * Typed representation of the `SubscriptionUpdateItem` API schema.
  */
 export interface SubscriptionUpdateItem {
   /**
@@ -107,6 +113,15 @@ export interface SubscriptionUpdateItem {
   quantity?: number;
 }
 
-export type SubscriptionUpdateItems = SubscriptionUpdateItem | SubscriptionItemCreateWithPrice | SubscriptionItemCreateWithPriceAndProduct;
+export type SubscriptionUpdateItems =
+  | SubscriptionUpdateItem
+  | SubscriptionItemCreateWithPrice
+  | SubscriptionItemCreateWithPriceAndProduct;
 
-export type SubscriptionUpdateProrationBillingMode = "prorated_immediately" | "prorated_next_billing_period" | "full_immediately" | "full_next_billing_period" | "do_not_bill";
+export type SubscriptionUpdateProrationBillingMode =
+  | "prorated_immediately"
+  | "prorated_next_billing_period"
+  | "full_immediately"
+  | "full_next_billing_period"
+  | "do_not_bill"
+  | (string & {});

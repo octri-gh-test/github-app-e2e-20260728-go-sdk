@@ -8,7 +8,13 @@ import type { Status } from "./shared-status";
  * Represents a discount entity.
  */
 export interface Discount {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: DiscountId;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: DiscountStatus;
   /**
    * Short description for this discount for your reference. Not shown to customers.
@@ -26,6 +32,9 @@ export interface Discount {
    * Type of discount. Determines how this discount impacts the checkout or transaction total.
    */
   type: DiscountType;
+  /**
+   * Required API value serialized in the `mode` wire field.
+   */
   mode: DiscountMode;
   /**
    * Amount to discount by. For `percentage` discounts, must be an amount between `0.01` and `100`. For `flat` and `flat_per_seat` discounts, amount in the lowest denomination for a currency.
@@ -61,6 +70,9 @@ export interface Discount {
    * Expired discounts can't be redeemed against transactions or checkouts, but can be applied when updating subscriptions.
    */
   expiresAt: Timestamp | null;
+  /**
+   * Required API value serialized in the `custom_data` wire field.
+   */
   customData: CustomData | null;
   /**
    * How many times this discount has been redeemed. Automatically incremented by Paddle.
@@ -72,7 +84,13 @@ export interface Discount {
    * Paddle ID for the discount group related to this discount, prefixed with `dsg_`. `null` if not in a discount group.
    */
   discountGroupId: DiscountGroupId | null;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Import information for this entity. `null` if this entity is not imported.
@@ -86,6 +104,9 @@ export type DiscountCode = string;
  * Represents a discount group entity.
  */
 export interface DiscountGroup {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: DiscountGroupId;
   /**
    * Unique name of this discount group, typically something short and memorable for categorization. Not shown to customers.
@@ -95,7 +116,13 @@ export interface DiscountGroup {
    * Whether this entity can be used in Paddle.
    */
   status: Status;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Import information for this entity. `null` if this entity is not imported.
@@ -107,10 +134,10 @@ export type DiscountGroupId = string;
 
 export type DiscountId = string;
 
-export type DiscountMode = "standard" | "custom";
+export type DiscountMode = "standard" | "custom" | (string & {});
 
 export type DiscountRestrictTo = string;
 
-export type DiscountStatus = "active" | "archived";
+export type DiscountStatus = "active" | "archived" | (string & {});
 
-export type DiscountType = "flat" | "flat_per_seat" | "percentage";
+export type DiscountType = "flat" | "flat_per_seat" | "percentage" | (string & {});

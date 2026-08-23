@@ -8,8 +8,17 @@ import type { SimulationPayload } from "./simulations-simulation";
  * Represents a simulation event.
  */
 export interface SimulationEvent {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: SimulationEventId;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: SimulationEventStatus;
+  /**
+   * Required API value serialized in the `event_type` wire field.
+   */
   eventType: EventTypeName;
   /**
    * Simulation payload. Pass a JSON object that matches the schema for an event type to simulate a custom payload. If omitted, Paddle populates with a demo example.
@@ -23,7 +32,13 @@ export interface SimulationEvent {
    * Information about the response. Sent by the responding server for the notification setting.
    */
   response: SimulationEventResponse | null;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
 }
 
@@ -53,4 +68,4 @@ export interface SimulationEventResponse {
   statusCode: number;
 }
 
-export type SimulationEventStatus = "pending" | "success" | "failed" | "aborted";
+export type SimulationEventStatus = "pending" | "success" | "failed" | "aborted" | (string & {});

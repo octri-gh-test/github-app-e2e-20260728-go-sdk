@@ -14,6 +14,9 @@ import type { TaxCategory } from "./shared-tax";
  * Represents a product entity when creating products.
  */
 export interface ProductCreate {
+  /**
+   * Optional API value serialized in the `id` wire field.
+   */
   id?: ProductId;
   /**
    * Name of this product.
@@ -45,12 +48,15 @@ export interface ProductCreate {
   importMeta?: ImportMeta | null;
 }
 
-export type ProductIncludeEnum = "prices";
+export type ProductIncludeEnum = "prices" | (string & {});
 
 /**
  * Represents a product entity with included entities.
  */
 export interface ProductIncludes {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: ProductId;
   /**
    * Name of this product.
@@ -60,6 +66,9 @@ export interface ProductIncludes {
    * Short description for this product.
    */
   description: string | null;
+  /**
+   * Required API value serialized in the `type` wire field.
+   */
   type: CatalogType;
   /**
    * Tax category for this product. Used for charging the correct rate of tax. Selected tax category must be enabled on your Paddle account.
@@ -73,12 +82,21 @@ export interface ProductIncludes {
    * Your own structured key-value data.
    */
   customData: CustomData | null;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: Status;
   /**
    * Import information for this entity. `null` if this entity is not imported.
    */
   importMeta: ImportMeta | null;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Prices for this product. Returned when the `include` parameter is used with the `prices` value.
@@ -98,6 +116,9 @@ export interface ProductUpdate {
    * Short description for this product.
    */
   description?: string | null;
+  /**
+   * Optional API value serialized in the `type` wire field.
+   */
   type?: CatalogType;
   /**
    * Tax category for this product. Used for charging the correct rate of tax. Selected tax category must be enabled on your Paddle account.
@@ -117,4 +138,14 @@ export interface ProductUpdate {
   status?: Status;
 }
 
-export type TaxCategoryQueryEnum = "digital-goods" | "ebooks" | "implementation-services" | "professional-services" | "saas" | "software-programming-services" | "standard" | "training-services" | "website-hosting";
+export type TaxCategoryQueryEnum =
+  | "digital-goods"
+  | "ebooks"
+  | "implementation-services"
+  | "professional-services"
+  | "saas"
+  | "software-programming-services"
+  | "standard"
+  | "training-services"
+  | "website-hosting"
+  | (string & {});

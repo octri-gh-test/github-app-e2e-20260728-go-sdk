@@ -4,17 +4,27 @@ import type { CurrencyCode, CurrencyCodeChargeback, CurrencyCodePayout } from ".
 
 import type { CustomerId } from "./shared-customer";
 
-import type { TransactionId, TransactionItemId, TransactionItemProration } from "./shared-transaction";
+import type {
+  TransactionId,
+  TransactionItemId,
+  TransactionItemProration,
+} from "./shared-transaction.part001";
 
 /**
  * Represents an adjustment entity.
  */
 export interface Adjustment {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: AdjustmentId;
   /**
    * How this adjustment impacts the related transaction.
    */
   action: AdjustmentAction;
+  /**
+   * Required API value serialized in the `type` wire field.
+   */
   type: AdjustmentType;
   /**
    * Paddle ID of the transaction that this adjustment is for, prefixed with `txn_`.
@@ -42,6 +52,9 @@ export interface Adjustment {
    * Three-letter ISO 4217 currency code for this adjustment. Set automatically by Paddle based on the `currency_code` of the related transaction.
    */
   currencyCode: CurrencyCode;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: AdjustmentStatus;
   /**
    * List of items on this adjustment. Required if `type` is not populated or set to `partial`.
@@ -68,19 +81,42 @@ export interface Adjustment {
      * How proration was calculated for this adjustment item.
      */
     proration: TransactionItemProration | null;
+    /**
+     * Required API value serialized in the `totals` wire field.
+     */
     totals: AdjustmentItemTotals;
   }[];
+  /**
+   * Required API value serialized in the `totals` wire field.
+   */
   totals: AdjustmentTotals;
   /**
    * Breakdown of how this adjustment affects your payout balance.
    */
   payoutTotals: AdjustmentPayoutTotals | null;
+  /**
+   * Required array value serialized in the `tax_rates_used` wire field.
+   */
   taxRatesUsed: AdjustmentTaxRatesUsed[];
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
 }
 
-export type AdjustmentAction = "credit" | "refund" | "chargeback" | "chargeback_reverse" | "chargeback_warning" | "chargeback_warning_reverse" | "credit_reverse";
+export type AdjustmentAction =
+  | "credit"
+  | "refund"
+  | "chargeback"
+  | "chargeback_reverse"
+  | "chargeback_warning"
+  | "chargeback_warning_reverse"
+  | "credit_reverse"
+  | (string & {});
 
 export type AdjustmentId = string;
 
@@ -104,7 +140,7 @@ export interface AdjustmentItemTotals {
   total: string;
 }
 
-export type AdjustmentItemType = "full" | "partial" | "tax" | "proration";
+export type AdjustmentItemType = "full" | "partial" | "tax" | "proration" | (string & {});
 
 /**
  * Breakdown of how this adjustment affects your payout balance.
@@ -144,6 +180,9 @@ export interface AdjustmentPayoutTotals {
   currencyCode: CurrencyCodePayout;
 }
 
+/**
+ * Typed representation of the `AdjustmentPayoutTotalsChargebackFee` API schema.
+ */
 export interface AdjustmentPayoutTotalsChargebackFee {
   /**
    * Chargeback fee converted into the payout currency.
@@ -155,6 +194,9 @@ export interface AdjustmentPayoutTotalsChargebackFee {
   original: AdjustmentPayoutTotalsChargebackFeeOriginal | null;
 }
 
+/**
+ * Typed representation of the `AdjustmentPayoutTotalsChargebackFeeOriginal` API schema.
+ */
 export interface AdjustmentPayoutTotalsChargebackFeeOriginal {
   /**
    * Fee amount for this chargeback in the original currency.
@@ -166,7 +208,12 @@ export interface AdjustmentPayoutTotalsChargebackFeeOriginal {
   currencyCode: CurrencyCodeChargeback;
 }
 
-export type AdjustmentStatus = "pending_approval" | "approved" | "rejected" | "reversed";
+export type AdjustmentStatus =
+  | "pending_approval"
+  | "approved"
+  | "rejected"
+  | "reversed"
+  | (string & {});
 
 /**
  * List of tax rates applied for this adjustment.
@@ -237,4 +284,4 @@ export interface AdjustmentTotals {
   currencyCode: CurrencyCode;
 }
 
-export type AdjustmentType = "full" | "partial";
+export type AdjustmentType = "full" | "partial" | (string & {});

@@ -1,6 +1,6 @@
 import type { EventTypeName } from "./shared-event";
 
-export type SimulationKind = "single_event" | "scenario";
+export type SimulationKind = "single_event" | "scenario" | (string & {});
 
 /**
  * Represents a simulation type.

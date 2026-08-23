@@ -12,7 +12,10 @@ export interface SimulationConfigOptionsPayment {
   dunningExhaustedAction: SimulationConfigOptionsPaymentDunningExhaustedAction | null;
 }
 
-export type SimulationConfigOptionsPaymentDunningExhaustedAction = "subscription_paused" | "subscription_canceled";
+export type SimulationConfigOptionsPaymentDunningExhaustedAction =
+  | "subscription_paused"
+  | "subscription_canceled"
+  | (string & {});
 
 /**
  * Options for when the payment outcome is failed.
@@ -28,11 +31,19 @@ export interface SimulationConfigOptionsPaymentFailed {
   dunningExhaustedAction?: SimulationConfigOptionsPaymentFailedDunningExhaustedAction;
 }
 
-export type SimulationConfigOptionsPaymentFailedDunningExhaustedAction = "subscription_paused" | "subscription_canceled";
+export type SimulationConfigOptionsPaymentFailedDunningExhaustedAction =
+  | "subscription_paused"
+  | "subscription_canceled"
+  | (string & {});
 
-export type SimulationConfigOptionsPaymentFailedPaymentOutcome = "failed";
+export type SimulationConfigOptionsPaymentFailedPaymentOutcome = "failed" | (string & {});
 
-export type SimulationConfigOptionsPaymentPaymentOutcome = "success" | "recovered_existing_payment_method" | "recovered_updated_payment_method" | "failed";
+export type SimulationConfigOptionsPaymentPaymentOutcome =
+  | "success"
+  | "recovered_existing_payment_method"
+  | "recovered_updated_payment_method"
+  | "failed"
+  | (string & {});
 
 /**
  * Options for when the payment is recovered from an existing payment method.
@@ -48,7 +59,9 @@ export interface SimulationConfigOptionsPaymentRecoveredExisting {
   dunningExhaustedAction?: null;
 }
 
-export type SimulationConfigOptionsPaymentRecoveredExistingPaymentOutcome = "recovered_existing_payment_method";
+export type SimulationConfigOptionsPaymentRecoveredExistingPaymentOutcome =
+  | "recovered_existing_payment_method"
+  | (string & {});
 
 /**
  * Options for when the payment is recovered from an updated payment method.
@@ -64,7 +77,9 @@ export interface SimulationConfigOptionsPaymentRecoveredUpdated {
   dunningExhaustedAction?: null;
 }
 
-export type SimulationConfigOptionsPaymentRecoveredUpdatedPaymentOutcome = "recovered_updated_payment_method";
+export type SimulationConfigOptionsPaymentRecoveredUpdatedPaymentOutcome =
+  | "recovered_updated_payment_method"
+  | (string & {});
 
 /**
  * Options for when the payment outcome is successful.
@@ -80,4 +95,4 @@ export interface SimulationConfigOptionsPaymentSuccess {
   dunningExhaustedAction?: null;
 }
 
-export type SimulationConfigOptionsPaymentSuccessPaymentOutcome = "success";
+export type SimulationConfigOptionsPaymentSuccessPaymentOutcome = "success" | (string & {});

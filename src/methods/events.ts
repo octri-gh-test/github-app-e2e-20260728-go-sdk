@@ -1,7 +1,8 @@
 import { EventTypeName } from "../types/shared-event";
 import { Event } from "../types/events";
 import { PaginatedMeta } from "../types/shared";
-import { sdkRequest } from "../client";
+import type { ClientConfig } from "../client";
+import { queryValue, sdkRequest, serializeHeaders } from "../client";
 import { validateRange } from "../validation";
 
 export interface ListEventsParams {
@@ -9,14 +10,13 @@ export interface ListEventsParams {
   perPage?: number;
   orderBy?: string;
   eventType?: EventTypeName[];
+  skipCount?: string;
 }
 
 /**
  * List events
  *
- * Returns a paginated list of events that have occurred in the last 90 days. Use
- * the query parameters to page through results. Events older than 90 days aren't
- * retained. This is sometimes referred to as "the event stream."
+ * Returns a paginated list of events that have occurred in the last 90 days. Use the query parameters to page through results. Events older than 90 days aren't retained. This is sometimes referred to as "the event stream."
  *
  * @param after - Return entities after the specified Paddle ID when working with
  *   paginated endpoints. Used in the `meta.pagination.next` URL in responses for
@@ -30,8 +30,15 @@ export interface ListEventsParams {
  *   ordering: `id` (for `event_id`).
  * @param eventType - Return events that match the specified event type. Use a
  *   comma-separated list to specify multiple event types.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listEvents({ after, perPage, orderBy, eventType }: ListEventsParams): Promise<{
+export async function listEvents(
+  config: ClientConfig,
+  { after, perPage, orderBy, eventType, skipCount }: ListEventsParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: Event[];
   /**
    * Information about this response.
@@ -43,21 +50,41 @@ export async function listEvents({ after, perPage, orderBy, eventType }: ListEve
   }
 
   const _resp = await sdkRequest<{
-  data: Event[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: Event[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
     path: `/events`,
     operationId: "listEvents",
+    responseDecoder: "json",
     query: {
-      "after": after,
-      "per_page": perPage,
-      "order_by": orderBy,
-      "event_type": eventType,
+      after: queryValue(after, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      order_by: queryValue(orderBy, "form", false),
+      event_type: queryValue(eventType, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
+}
+
+export class EventsNamespace {
+  constructor(private readonly _config: ClientConfig) {}
+
+  /**
+   * List events
+   *
+   * Returns a paginated list of events that have occurred in the last 90 days. Use the query parameters to page through results. Events older than 90 days aren't retained. This is sometimes referred to as "the event stream."
+   */
+  list(
+    params: ListEventsParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listEvents> {
+    return listEvents(this._config, params, requestOptions);
+  }
 }
