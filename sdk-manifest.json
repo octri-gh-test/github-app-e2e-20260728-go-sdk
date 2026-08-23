@@ -1,235 +1,4225 @@
 {
-  "schemaTitle": "Test API",
-  "schemaVersion": "1.1.0",
-  "language": "go",
-  "enumStrategy": "open",
-  "unitTests": "include",
+  "schemaTitle": "Paddle API",
+  "schemaVersion": "1.3.0",
+  "language": "typescript",
   "operations": [
     {
-      "id": "createUser",
-      "wireOperationId": "createUser",
+      "id": "activateSubscription",
       "method": "post",
-      "path": "/users",
+      "path": "/subscriptions/{subscription_id}/activate",
       "namespace": [
-        "users"
+        "subscriptions"
       ],
       "streams": false,
-      "mode": "normal",
-      "streamSelector": null,
-      "requestMediaType": "application/json",
-      "publicMethods": [
-        {
-          "mode": "normal",
-          "name": "createUser"
-        }
-      ],
-      "requestModes": [
-        {
-          "mediaType": "application/json",
-          "encoderKind": "json",
-          "schemaRef": null,
-          "schemaType": {
-            "type": "object",
-            "format": null,
-            "ref": null,
-            "nullable": false,
-            "items": null,
-            "mapValue": null,
-            "variants": null
-          },
-          "bodyShape": "fields",
-          "fields": [
-            {
-              "name": "email",
-              "required": true,
-              "repeated": false,
-              "partKind": "scalar",
-              "contentType": null
-            },
-            {
-              "name": "name",
-              "required": false,
-              "repeated": false,
-              "partKind": "scalar",
-              "contentType": null
-            }
-          ]
-        }
-      ],
-      "responseModes": [
-        {
-          "statusCode": "201",
-          "mediaType": "application/json",
-          "decoderKind": "json",
-          "schemaRef": null,
-          "schemaType": {
-            "type": "object",
-            "format": null,
-            "ref": null,
-            "nullable": false,
-            "items": null,
-            "mapValue": null,
-            "variants": null
-          },
-          "hasAuthoredExample": false,
-          "authoredExampleSource": "none"
-        }
-      ],
-      "errorResponseModes": [
-        {
-          "statusCode": "422",
-          "mediaType": null,
-          "decoderKind": "empty",
-          "schemaRef": null,
-          "schemaType": {
-            "type": "any",
-            "format": null,
-            "ref": null,
-            "nullable": false,
-            "items": null,
-            "mapValue": null
-          },
-          "hasAuthoredExample": false,
-          "authoredExampleSource": "none"
-        }
-      ],
       "params": [
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "cancelSubscription",
+      "method": "post",
+      "path": "/subscriptions/{subscription_id}/cancel",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "effective_from",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "createAddress",
+      "method": "post",
+      "path": "/customers/{customer_id}/addresses",
+      "namespace": [
+        "addresses"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "city",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "country_code",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "first_line",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "import_meta",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "postal_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "region",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "second_line",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "createAdjustment",
+      "method": "post",
+      "path": "/adjustments",
+      "namespace": [
+        "adjustments"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "action",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "items",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "reason",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "tax_mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "transaction_id",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "type",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "createBusiness",
+      "method": "post",
+      "path": "/customers/{customer_id}/businesses",
+      "namespace": [
+        "businesses"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "company_number",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "contacts",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "import_meta",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "tax_identifier",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "createClientToken",
+      "method": "post",
+      "path": "/client-tokens",
+      "namespace": [
+        "clientTokens"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "createCustomer",
+      "method": "post",
+      "path": "/customers",
+      "namespace": [
+        "customers"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
         {
           "name": "email",
           "in": "body",
           "required": true,
-          "type": "string",
-          "mediaTypes": [
-            "application/json"
-          ]
+          "type": "any"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "import_meta",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "locale",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "marketing_consent",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
         },
         {
           "name": "name",
           "in": "body",
           "required": false,
-          "type": "string",
-          "mediaTypes": [
-            "application/json"
-          ]
+          "type": "any"
         }
       ]
     },
     {
-      "id": "getUserById",
-      "wireOperationId": "getUserById",
-      "method": "get",
-      "path": "/users/{id}",
+      "id": "createCustomerPortalSession",
+      "method": "post",
+      "path": "/customers/{customer_id}/portal-sessions",
       "namespace": [
-        "users"
+        "customerPortals"
       ],
       "streams": false,
-      "mode": "normal",
-      "streamSelector": null,
-      "requestMediaType": null,
-      "publicMethods": [
-        {
-          "mode": "normal",
-          "name": "getUserById"
-        }
-      ],
-      "requestModes": [],
-      "responseModes": [
-        {
-          "statusCode": "200",
-          "mediaType": "application/json",
-          "decoderKind": "json",
-          "schemaRef": null,
-          "schemaType": {
-            "type": "object",
-            "format": null,
-            "ref": null,
-            "nullable": false,
-            "items": null,
-            "mapValue": null,
-            "variants": null
-          },
-          "hasAuthoredExample": false,
-          "authoredExampleSource": "none"
-        }
-      ],
-      "errorResponseModes": [
-        {
-          "statusCode": "404",
-          "mediaType": null,
-          "decoderKind": "empty",
-          "schemaRef": null,
-          "schemaType": {
-            "type": "any",
-            "format": null,
-            "ref": null,
-            "nullable": false,
-            "items": null,
-            "mapValue": null
-          },
-          "hasAuthoredExample": false,
-          "authoredExampleSource": "none"
-        }
-      ],
       "params": [
         {
-          "name": "id",
+          "name": "customer_id",
           "in": "path",
           "required": true,
-          "type": "string",
-          "style": "simple",
-          "explode": false
+          "type": "string"
+        },
+        {
+          "name": "subscription_ids",
+          "in": "body",
+          "required": false,
+          "type": "any"
         }
       ]
     },
     {
-      "id": "listUsers",
-      "wireOperationId": "listUsers",
-      "method": "get",
-      "path": "/users",
+      "id": "createDiscount",
+      "method": "post",
+      "path": "/discounts",
       "namespace": [
-        "users"
+        "discounts"
       ],
       "streams": false,
-      "mode": "normal",
-      "streamSelector": null,
-      "requestMediaType": null,
-      "publicMethods": [
+      "params": [
         {
-          "mode": "normal",
-          "name": "listUsers"
-        }
-      ],
-      "requestModes": [],
-      "responseModes": [
+          "name": "amount",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
         {
-          "statusCode": "200",
-          "mediaType": "application/json",
-          "decoderKind": "json",
-          "schemaRef": null,
-          "schemaType": {
-            "type": "array",
-            "format": null,
-            "ref": null,
-            "nullable": false,
-            "items": {
-              "type": "object",
-              "format": null,
-              "ref": null,
-              "nullable": false,
-              "items": null,
-              "mapValue": null,
-              "variants": null
-            },
-            "mapValue": null,
-            "variants": null
-          },
-          "hasAuthoredExample": false,
-          "authoredExampleSource": "none"
+          "name": "code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "created_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "currency_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "discount_group_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "enabled_for_checkout",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "expires_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "import_meta",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "maximum_recurring_intervals",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "recur",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "restrict_to",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "times_used",
+          "in": "body",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "type",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "updated_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "usage_limit",
+          "in": "body",
+          "required": false,
+          "type": "any"
         }
+      ]
+    },
+    {
+      "id": "createDiscountGroup",
+      "method": "post",
+      "path": "/discount-groups",
+      "namespace": [
+        "discountGroups"
       ],
-      "errorResponseModes": [],
+      "streams": false,
+      "params": [
+        {
+          "name": "name",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "createNotificationSetting",
+      "method": "post",
+      "path": "/notification-settings",
+      "namespace": [
+        "notificationSettings"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "active",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "api_version",
+          "in": "body",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "destination",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "endpoint_secret_key",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "include_sensitive_fields",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "subscribed_events",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "traffic_source",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "type",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "createPrice",
+      "method": "post",
+      "path": "/prices",
+      "namespace": [
+        "prices"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "billing_cycle",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "import_meta",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "product_id",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "quantity",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "tax_mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "trial_period",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "type",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "unit_price",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "unit_price_overrides",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "createProduct",
+      "method": "post",
+      "path": "/products",
+      "namespace": [
+        "products"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "image_url",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "import_meta",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "tax_category",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "createReport",
+      "method": "post",
+      "path": "/reports",
+      "namespace": [
+        "reports"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "createSimulation",
+      "method": "post",
+      "path": "/simulations",
+      "namespace": [
+        "simulations"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "createSimulationRun",
+      "method": "post",
+      "path": "/simulations/{simulation_id}/runs",
+      "namespace": [
+        "simulationRuns"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "simulation_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "createSubscriptionCharge",
+      "method": "post",
+      "path": "/subscriptions/{subscription_id}/charge",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "effective_from",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "items",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "on_payment_failure",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "createTransaction",
+      "method": "post",
+      "path": "/transactions",
+      "namespace": [
+        "transactions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "billed_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "billing_details",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "billing_period",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "business_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "checkout",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "collection_mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "created_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "currency_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "details",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "discount",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "discount_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "invoice_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "invoice_number",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "items",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "origin",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "payments",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "updated_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "deleteCheckoutDomain",
+      "method": "delete",
+      "path": "/checkout-domains/{domain_id}",
+      "namespace": [
+        "checkoutDomains"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "domain_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "deleteCustomerPaymentMethod",
+      "method": "delete",
+      "path": "/customers/{customer_id}/payment-methods/{payment_method_id}",
+      "namespace": [
+        "paymentMethods"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "payment_method_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "deleteNotificationSetting",
+      "method": "delete",
+      "path": "/notification-settings/{notification_setting_id}",
+      "namespace": [
+        "notificationSettings"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "notification_setting_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "generateCustomerAuthenticationToken",
+      "method": "post",
+      "path": "/customers/{customer_id}/auth-token",
+      "namespace": [
+        "customers"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getAddress",
+      "method": "get",
+      "path": "/customers/{customer_id}/addresses/{address_id}",
+      "namespace": [
+        "addresses"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getAdjustmentCreditNote",
+      "method": "get",
+      "path": "/adjustments/{adjustment_id}/credit-note",
+      "namespace": [
+        "adjustments"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "adjustment_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "disposition",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getBusiness",
+      "method": "get",
+      "path": "/customers/{customer_id}/businesses/{business_id}",
+      "namespace": [
+        "businesses"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "business_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getCheckoutDomain",
+      "method": "get",
+      "path": "/checkout-domains/{domain_id}",
+      "namespace": [
+        "checkoutDomains"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "domain_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getClientToken",
+      "method": "get",
+      "path": "/client-tokens/{client_token_id}",
+      "namespace": [
+        "clientTokens"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "client_token_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getCustomer",
+      "method": "get",
+      "path": "/customers/{customer_id}",
+      "namespace": [
+        "customers"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getCustomerPaymentMethod",
+      "method": "get",
+      "path": "/customers/{customer_id}/payment-methods/{payment_method_id}",
+      "namespace": [
+        "paymentMethods"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "payment_method_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getDiscount",
+      "method": "get",
+      "path": "/discounts/{discount_id}",
+      "namespace": [
+        "discounts"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "discount_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "getDiscountGroup",
+      "method": "get",
+      "path": "/discount-groups/{discount_group_id}",
+      "namespace": [
+        "discountGroups"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "discount_group_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getIpAddresses",
+      "method": "get",
+      "path": "/ips",
+      "namespace": [
+        "iPAddresses"
+      ],
+      "streams": false,
       "params": []
+    },
+    {
+      "id": "getMetricsActiveSubscribers",
+      "method": "get",
+      "path": "/metrics/active-subscribers",
+      "namespace": [
+        "metrics"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getMetricsChargebacks",
+      "method": "get",
+      "path": "/metrics/chargebacks",
+      "namespace": [
+        "metrics"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getMetricsCheckoutConversion",
+      "method": "get",
+      "path": "/metrics/checkout-conversion",
+      "namespace": [
+        "metrics"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getMetricsMonthlyRecurringRevenue",
+      "method": "get",
+      "path": "/metrics/monthly-recurring-revenue",
+      "namespace": [
+        "metrics"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getMetricsMonthlyRecurringRevenueChange",
+      "method": "get",
+      "path": "/metrics/monthly-recurring-revenue-change",
+      "namespace": [
+        "metrics"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getMetricsRefunds",
+      "method": "get",
+      "path": "/metrics/refunds",
+      "namespace": [
+        "metrics"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getMetricsRevenue",
+      "method": "get",
+      "path": "/metrics/revenue",
+      "namespace": [
+        "metrics"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getNotification",
+      "method": "get",
+      "path": "/notifications/{notification_id}",
+      "namespace": [
+        "notifications"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "notification_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getNotificationSetting",
+      "method": "get",
+      "path": "/notification-settings/{notification_setting_id}",
+      "namespace": [
+        "notificationSettings"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "notification_setting_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getPrice",
+      "method": "get",
+      "path": "/prices/{price_id}",
+      "namespace": [
+        "prices"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "price_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getProduct",
+      "method": "get",
+      "path": "/products/{product_id}",
+      "namespace": [
+        "products"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "product_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getReport",
+      "method": "get",
+      "path": "/reports/{report_id}",
+      "namespace": [
+        "reports"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "report_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getReportCsv",
+      "method": "get",
+      "path": "/reports/{report_id}/download-url",
+      "namespace": [
+        "reports"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "report_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getSimulation",
+      "method": "get",
+      "path": "/simulations/{simulation_id}",
+      "namespace": [
+        "simulations"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "simulation_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getSimulationEvent",
+      "method": "get",
+      "path": "/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}",
+      "namespace": [
+        "simulationRunEvents"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "simulation_event_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "simulation_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "simulation_run_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getSimulationRun",
+      "method": "get",
+      "path": "/simulations/{simulation_id}/runs/{simulation_run_id}",
+      "namespace": [
+        "simulationRuns"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "simulation_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "simulation_run_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getSubscription",
+      "method": "get",
+      "path": "/subscriptions/{subscription_id}",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getSubscriptionUpdatePaymentMethodTransaction",
+      "method": "get",
+      "path": "/subscriptions/{subscription_id}/update-payment-method-transaction",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getTransaction",
+      "method": "get",
+      "path": "/transactions/{transaction_id}",
+      "namespace": [
+        "transactions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "transaction_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "getTransactionInvoice",
+      "method": "get",
+      "path": "/transactions/{transaction_id}/invoice",
+      "namespace": [
+        "transactions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "disposition",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "transaction_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listAddresses",
+      "method": "get",
+      "path": "/customers/{customer_id}/addresses",
+      "namespace": [
+        "addresses"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listAdjustments",
+      "method": "get",
+      "path": "/adjustments",
+      "namespace": [
+        "adjustments"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "action",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "customer_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "subscription_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "transaction_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listBusinesses",
+      "method": "get",
+      "path": "/customers/{customer_id}/businesses",
+      "namespace": [
+        "businesses"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listCheckoutDomains",
+      "method": "get",
+      "path": "/checkout-domains",
+      "namespace": [
+        "checkoutDomains"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "domain",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listClientTokens",
+      "method": "get",
+      "path": "/client-tokens",
+      "namespace": [
+        "clientTokens"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listCreditBalances",
+      "method": "get",
+      "path": "/customers/{customer_id}/credit-balances",
+      "namespace": [
+        "customers"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "currency_code",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listCustomerPaymentMethods",
+      "method": "get",
+      "path": "/customers/{customer_id}/payment-methods",
+      "namespace": [
+        "paymentMethods"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "supports_checkout",
+          "in": "query",
+          "required": false,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": "listCustomers",
+      "method": "get",
+      "path": "/customers",
+      "namespace": [
+        "customers"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "email",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listDiscountGroups",
+      "method": "get",
+      "path": "/discount-groups",
+      "namespace": [
+        "discountGroups"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listDiscounts",
+      "method": "get",
+      "path": "/discounts",
+      "namespace": [
+        "discounts"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "code",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "discount_group_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "mode",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listEvents",
+      "method": "get",
+      "path": "/events",
+      "namespace": [
+        "events"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "event_type",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listEventTypes",
+      "method": "get",
+      "path": "/event-types",
+      "namespace": [
+        "eventTypes"
+      ],
+      "streams": false,
+      "params": []
+    },
+    {
+      "id": "listNotificationLogs",
+      "method": "get",
+      "path": "/notifications/{notification_id}/logs",
+      "namespace": [
+        "notificationLogs"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "notification_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listNotifications",
+      "method": "get",
+      "path": "/notifications",
+      "namespace": [
+        "notifications"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "filter",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "notification_setting_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listNotificationSettings",
+      "method": "get",
+      "path": "/notification-settings",
+      "namespace": [
+        "notificationSettings"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "active",
+          "in": "query",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "traffic_source",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listPrices",
+      "method": "get",
+      "path": "/prices",
+      "namespace": [
+        "prices"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "billing_cycle.frequency",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "billing_cycle.interval",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "product_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "recurring",
+          "in": "query",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listProducts",
+      "method": "get",
+      "path": "/products",
+      "namespace": [
+        "products"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "tax_category",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listReports",
+      "method": "get",
+      "path": "/reports",
+      "namespace": [
+        "reports"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listSimulationRuns",
+      "method": "get",
+      "path": "/simulations/{simulation_id}/runs",
+      "namespace": [
+        "simulationRuns"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "simulation_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listSimulations",
+      "method": "get",
+      "path": "/simulations",
+      "namespace": [
+        "simulations"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "notification_setting_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listSimulationsEvents",
+      "method": "get",
+      "path": "/simulations/{simulation_id}/runs/{simulation_run_id}/events",
+      "namespace": [
+        "simulationRunEvents"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "simulation_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "simulation_run_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listSimulationTypes",
+      "method": "get",
+      "path": "/simulation-types",
+      "namespace": [
+        "simulationTypes"
+      ],
+      "streams": false,
+      "params": []
+    },
+    {
+      "id": "listSubscriptionHistory",
+      "method": "get",
+      "path": "/subscriptions/{subscription_id}/history",
+      "namespace": [
+        "subscriptionHistory"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "action",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "actor_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "actor_type",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "occurred_at",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "reason",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "listSubscriptions",
+      "method": "get",
+      "path": "/subscriptions",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "collection_mode",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "customer_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "next_billed_at",
+          "in": "query",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "price_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "scheduled_change_action",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        }
+      ]
+    },
+    {
+      "id": "listTransactions",
+      "method": "get",
+      "path": "/transactions",
+      "namespace": [
+        "transactions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "billed_at",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "collection_mode",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "created_at",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "customer_id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "invoice_number",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "order_by",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "origin",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "per_page",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "Skip-Count",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "subscription_id",
+          "in": "query",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "updated_at",
+          "in": "query",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "pauseSubscription",
+      "method": "post",
+      "path": "/subscriptions/{subscription_id}/pause",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "effective_from",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "on_resume",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "resume_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "previewPrices",
+      "method": "post",
+      "path": "/pricing-preview",
+      "namespace": [
+        "pricingPreview"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "address_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "business_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "currency_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_ip_address",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "discount_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "items",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "previewSubscriptionCharge",
+      "method": "post",
+      "path": "/subscriptions/{subscription_id}/charge/preview",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "effective_from",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "items",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "on_payment_failure",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "previewSubscriptionUpdate",
+      "method": "patch",
+      "path": "/subscriptions/{subscription_id}/preview",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "billing_details",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "business_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "collection_mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "currency_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "discount",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "items",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "next_billed_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "on_payment_failure",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "proration_billing_mode",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "scheduled_change",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "previewTransactionCreate",
+      "method": "post",
+      "path": "/transactions/preview",
+      "namespace": [
+        "transactions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "replayNotification",
+      "method": "post",
+      "path": "/notifications/{notification_id}/replay",
+      "namespace": [
+        "notifications"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "notification_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "replaySimulationRunEvent",
+      "method": "post",
+      "path": "/simulations/{simulation_id}/runs/{simulation_run_id}/events/{simulation_event_id}/replay",
+      "namespace": [
+        "simulationRunEvents"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "simulation_event_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "simulation_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "simulation_run_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "resumeSubscription",
+      "method": "post",
+      "path": "/subscriptions/{subscription_id}/resume",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "reviseTransaction",
+      "method": "post",
+      "path": "/transactions/{transaction_id}/revise",
+      "namespace": [
+        "transactions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "business",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "transaction_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "updateAddress",
+      "method": "patch",
+      "path": "/customers/{customer_id}/addresses/{address_id}",
+      "namespace": [
+        "addresses"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "city",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "country_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "first_line",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "postal_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "region",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "second_line",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "updateBusiness",
+      "method": "patch",
+      "path": "/customers/{customer_id}/businesses/{business_id}",
+      "namespace": [
+        "businesses"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "business_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "company_number",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "contacts",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "tax_identifier",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "updateClientToken",
+      "method": "patch",
+      "path": "/client-tokens/{client_token_id}",
+      "namespace": [
+        "clientTokens"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "client_token_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "updateCustomer",
+      "method": "patch",
+      "path": "/customers/{customer_id}",
+      "namespace": [
+        "customers"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "email",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "import_meta",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "locale",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "marketing_consent",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "updateDiscount",
+      "method": "patch",
+      "path": "/discounts/{discount_id}",
+      "namespace": [
+        "discounts"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "amount",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "created_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "currency_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "discount_group_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "discount_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "enabled_for_checkout",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "expires_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "import_meta",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "maximum_recurring_intervals",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "recur",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "restrict_to",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "times_used",
+          "in": "body",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "type",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "updated_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "usage_limit",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "updateDiscountGroup",
+      "method": "patch",
+      "path": "/discount-groups/{discount_group_id}",
+      "namespace": [
+        "discountGroups"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "discount_group_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "updateNotificationSetting",
+      "method": "patch",
+      "path": "/notification-settings/{notification_setting_id}",
+      "namespace": [
+        "notificationSettings"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "active",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "api_version",
+          "in": "body",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "destination",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "include_sensitive_fields",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "name": "notification_setting_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "subscribed_events",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "traffic_source",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "updatePrice",
+      "method": "patch",
+      "path": "/prices/{price_id}",
+      "namespace": [
+        "prices"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "billing_cycle",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "price_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "quantity",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "tax_mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "trial_period",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "type",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "unit_price",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "unit_price_overrides",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "updateProduct",
+      "method": "patch",
+      "path": "/products/{product_id}",
+      "namespace": [
+        "products"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "image_url",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "product_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "tax_category",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "updateSimulation",
+      "method": "patch",
+      "path": "/simulations/{simulation_id}",
+      "namespace": [
+        "simulations"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "type": "any"
+        },
+        {
+          "name": "simulation_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "updateSubscription",
+      "method": "patch",
+      "path": "/subscriptions/{subscription_id}",
+      "namespace": [
+        "subscriptions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "billing_details",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "business_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "collection_mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "currency_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "discount",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "items",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "next_billed_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "on_payment_failure",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "proration_billing_mode",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "scheduled_change",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "updateTransaction",
+      "method": "patch",
+      "path": "/transactions/{transaction_id}",
+      "namespace": [
+        "transactions"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "address_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "billed_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "billing_details",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "billing_period",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "business_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "checkout",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "collection_mode",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "created_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "currency_code",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "custom_data",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "customer_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "details",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "discount",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "discount_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "name": "invoice_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "invoice_number",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "items",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "origin",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "payments",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "status",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "subscription_id",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        },
+        {
+          "name": "transaction_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "updated_at",
+          "in": "body",
+          "required": false,
+          "type": "any"
+        }
+      ]
+    },
+    {
+      "id": "verifyCheckoutDomainPaymentMethod",
+      "method": "post",
+      "path": "/checkout-domains/{domain_id}/verify-payment-method",
+      "namespace": [
+        "checkoutDomains"
+      ],
+      "streams": false,
+      "params": [
+        {
+          "name": "domain_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "payment_method",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        }
+      ]
     }
-  ],
-  "models": []
+  ]
 }

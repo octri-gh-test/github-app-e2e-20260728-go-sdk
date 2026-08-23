@@ -1,0 +1,25 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.replayNotification = replayNotification;
+const client_1 = require("../../client");
+/**
+ * Replay a notification
+ *
+ * Attempts to resend a `delivered` or `failed` notification using its ID. Paddle
+ * creates a new notification entity for the replay, related to the same
+ * `event_id`. Your response includes the new `notification_id` of the created
+ * notification. Notifications older than 90 days aren't retained. If you try to
+ * replay a notification that's no longer retained, Paddle returns an error. Only
+ * notifications with the `origin` of `event` can be replayed. You can't replay a
+ * notification created for a replay.
+ *
+ * @param notificationId - Paddle ID of the notification entity to work with.
+ */
+async function replayNotification({ notificationId }) {
+    const _resp = await (0, client_1.sdkRequest)({
+        method: "POST",
+        path: `/notifications/${encodeURIComponent(String(notificationId))}/replay`,
+        operationId: "replayNotification",
+    });
+    return _resp.data;
+}

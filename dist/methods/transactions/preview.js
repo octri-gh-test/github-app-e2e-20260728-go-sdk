@@ -1,0 +1,36 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.previewTransactionCreate = previewTransactionCreate;
+const client_1 = require("../../client");
+/**
+ * Preview a transaction
+ *
+ * Previews a transaction without creating a transaction entity. Typically used for
+ * creating more advanced, dynamic pricing pages where users can build their own
+ * plans. Consider using [the preview prices
+ * operation](https://developer.paddle.com/api-reference/pricing-preview/preview-prices)
+ * for simpler pricing pages. You can provide location information when previewing
+ * a transaction. You must provide this if you want Paddle to calculate tax or
+ * [automatically localize
+ * prices](https://developer.paddle.com/build/products/offer-localized-pricing).
+ * You can provide one of: * `customer_ip_address`: Paddle fetches location using
+ * the IP address to calculate totals. * `address`: Paddle uses the country and ZIP
+ * code (where supplied) to calculate totals. * `customer_id`, `address_id`,
+ * `business_id`: Paddle uses existing customer data to calculate totals. Typically
+ * used for logged-in customers. When supplying items, you can exclude items from
+ * the total calculation using the `include_in_totals` boolean. By default,
+ * recurring items with trials are considered to have a zero charge when
+ * previewing. Set `ignore_trials` to `true` to ignore trial periods against prices
+ * for transaction preview calculations. If successful, your response includes the
+ * data you sent with a `details` object that includes totals for the supplied
+ * prices. Transaction previews don't create transactions, so no `id` is returned.
+ */
+async function previewTransactionCreate(body) {
+    const _resp = await (0, client_1.sdkRequest)({
+        method: "POST",
+        path: `/transactions/preview`,
+        operationId: "previewTransactionCreate",
+        body,
+    });
+    return _resp.data;
+}
