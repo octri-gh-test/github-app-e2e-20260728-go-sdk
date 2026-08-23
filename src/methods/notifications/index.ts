@@ -1,6 +1,7 @@
 import { Notification, NotificationStatusQueryEnum } from "../../types/notifications";
 import { Meta, PaginatedMeta } from "../../types/shared";
-import { sdkRequest } from "../../client";
+import type { ClientConfig } from "../../client";
+import { encodePathSegment, queryValue, sdkRequest, serializeHeaders } from "../../client";
 import { validateLength, validateRange } from "../../validation";
 
 export interface ListNotificationsParams {
@@ -13,14 +14,13 @@ export interface ListNotificationsParams {
   filter?: string;
   to?: string;
   from?: string;
+  skipCount?: string;
 }
 
 /**
  * List notifications
  *
- * Returns a paginated list of notifications created in the last 90 days. Use the
- * query parameters to page through results. Notifications older than 90 days
- * aren't retained.
+ * Returns a paginated list of notifications created in the last 90 days. Use the query parameters to page through results. Notifications older than 90 days aren't retained.
  *
  * @param after - Return entities after the specified Paddle ID when working with
  *   paginated endpoints. Used in the `meta.pagination.next` URL in responses for
@@ -45,8 +45,26 @@ export interface ListNotificationsParams {
  *   string.
  * @param from - Return entities from a specific time. Pass an RFC 3339 datetime
  *   string.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listNotifications({ after, perPage, notificationSettingId, orderBy, search, status, filter, to, from }: ListNotificationsParams): Promise<{
+export async function listNotifications(
+  config: ClientConfig,
+  {
+    after,
+    perPage,
+    notificationSettingId,
+    orderBy,
+    search,
+    status,
+    filter,
+    to,
+    from,
+    skipCount,
+  }: ListNotificationsParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: Notification[];
   /**
    * Information about this response.
@@ -62,26 +80,30 @@ export async function listNotifications({ after, perPage, notificationSettingId,
   }
 
   const _resp = await sdkRequest<{
-  data: Notification[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: Notification[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
     path: `/notifications`,
     operationId: "listNotifications",
+    responseDecoder: "json",
     query: {
-      "after": after,
-      "per_page": perPage,
-      "notification_setting_id": notificationSettingId,
-      "order_by": orderBy,
-      "search": search,
-      "status": status,
-      "filter": filter,
-      "to": to,
-      "from": from,
+      after: queryValue(after, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      notification_setting_id: queryValue(notificationSettingId, "form", false),
+      order_by: queryValue(orderBy, "form", false),
+      search: queryValue(search, "form", false),
+      status: queryValue(status, "form", false),
+      filter: queryValue(filter, "form", false),
+      to: queryValue(to, "form", false),
+      from: queryValue(from, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -93,13 +115,15 @@ export interface GetNotificationParams {
 /**
  * Get a notification
  *
- * Returns a notification using its ID. Notifications older than 90 days aren't
- * retained. If you try to get a notification that's no longer retained, Paddle
- * returns an error.
+ * Returns a notification using its ID. Notifications older than 90 days aren't retained. If you try to get a notification that's no longer retained, Paddle returns an error.
  *
  * @param notificationId - Paddle ID of the notification entity to work with.
  */
-export async function getNotification({ notificationId }: GetNotificationParams): Promise<{
+export async function getNotification(
+  config: ClientConfig,
+  { notificationId }: GetNotificationParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a notification entity.
    */
@@ -110,21 +134,59 @@ export async function getNotification({ notificationId }: GetNotificationParams)
   meta: Meta;
 }> {
   const _resp = await sdkRequest<{
-  /**
-   * Represents a notification entity.
-   */
-  data: Notification;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a notification entity.
+     */
+    data: Notification;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "GET",
-    path: `/notifications/${encodeURIComponent(String(notificationId))}`,
+    path: `/notifications/${encodePathSegment(notificationId)}`,
     operationId: "getNotification",
+    responseDecoder: "json",
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
 
 export * from "./logs";
 export * from "./replay";
+import { NotificationsLogsNamespace } from "./logs";
+import { NotificationsReplayNamespace } from "./replay";
+
+export class NotificationsNamespace {
+  readonly logs: NotificationsLogsNamespace;
+  readonly replay: NotificationsReplayNamespace;
+
+  constructor(private readonly _config: ClientConfig) {
+    this.logs = new NotificationsLogsNamespace(this._config);
+    this.replay = new NotificationsReplayNamespace(this._config);
+  }
+
+  /**
+   * List notifications
+   *
+   * Returns a paginated list of notifications created in the last 90 days. Use the query parameters to page through results. Notifications older than 90 days aren't retained.
+   */
+  list(
+    params: ListNotificationsParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listNotifications> {
+    return listNotifications(this._config, params, requestOptions);
+  }
+  /**
+   * Get a notification
+   *
+   * Returns a notification using its ID. Notifications older than 90 days aren't retained. If you try to get a notification that's no longer retained, Paddle returns an error.
+   */
+  get(
+    params: GetNotificationParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof getNotification> {
+    return getNotification(this._config, params, requestOptions);
+  }
+}

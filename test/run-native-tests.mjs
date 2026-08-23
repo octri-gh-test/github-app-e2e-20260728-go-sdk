@@ -39,7 +39,7 @@ const port = await new Promise((resolve, reject) => {
   });
 });
 
-const tests = spawn("go test ./...", {
+const tests = spawn("npm test", {
   shell: true,
   stdio: "inherit",
   env: {

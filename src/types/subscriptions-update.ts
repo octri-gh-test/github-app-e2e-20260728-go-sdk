@@ -38,4 +38,4 @@ export interface UpdateSummaryResult {
   currencyCode: CurrencyCode;
 }
 
-export type UpdateSummaryResultAction = "credit" | "charge";
+export type UpdateSummaryResultAction = "credit" | "charge" | (string & {});

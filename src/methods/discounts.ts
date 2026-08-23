@@ -1,8 +1,16 @@
-import { DiscountCreate, DiscountIncludeEnum, DiscountIncludes, DiscountModeQueryEnum, DiscountStatusQueryEnum, DiscountUpdate } from "../types/discounts";
+import {
+  DiscountCreate,
+  DiscountIncludeEnum,
+  DiscountIncludes,
+  DiscountModeQueryEnum,
+  DiscountStatusQueryEnum,
+  DiscountUpdate,
+} from "../types/discounts";
 import { Meta, PaginatedMeta } from "../types/shared";
 import { Discount } from "../types/shared-discount";
-import { sdkRequest } from "../client";
-import { validateEnum, validateLength, validatePattern, validateRange } from "../validation";
+import type { ClientConfig } from "../client";
+import { encodePathSegment, queryValue, sdkRequest, serializeHeaders, toWire } from "../client";
+import { validateLength, validatePattern, validateRange } from "../validation";
 
 export interface ListDiscountsParams {
   id?: string[];
@@ -14,14 +22,13 @@ export interface ListDiscountsParams {
   status?: DiscountStatusQueryEnum[];
   mode?: DiscountModeQueryEnum;
   discountGroupId?: string[];
+  skipCount?: string;
 }
 
 /**
  * List discounts
  *
- * Returns a paginated list of discounts. Use the query parameters to page through
- * results. By default, Paddle returns discounts that are `active`. Use the
- * `status` query parameter to return discounts that are archived or expired.
+ * Returns a paginated list of discounts. Use the query parameters to page through results. By default, Paddle returns discounts that are `active`. Use the `status` query parameter to return discounts that are archived or expired.
  *
  * @param id - Return only the IDs specified. Use a comma-separated list to get
  *   multiple entities.
@@ -44,8 +51,26 @@ export interface ListDiscountsParams {
  * @param mode - Return entities that match the specified mode.
  * @param discountGroupId - Return entities related to the specified discount
  *   group. Use a comma-separated list to specify multiple discount group IDs.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listDiscounts({ id, after, perPage, include, code, orderBy, status, mode, discountGroupId }: ListDiscountsParams): Promise<{
+export async function listDiscounts(
+  config: ClientConfig,
+  {
+    id,
+    after,
+    perPage,
+    include,
+    code,
+    orderBy,
+    status,
+    mode,
+    discountGroupId,
+    skipCount,
+  }: ListDiscountsParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: DiscountIncludes[];
   /**
    * Information about this response.
@@ -56,42 +81,41 @@ export async function listDiscounts({ id, after, perPage, include, code, orderBy
     validateRange("per_page", perPage, { max: 200 });
   }
 
-  if (mode != null) {
-    validateEnum("mode", mode, ["standard", "custom"] as const);
-  }
-
   const _resp = await sdkRequest<{
-  data: DiscountIncludes[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: DiscountIncludes[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
     path: `/discounts`,
     operationId: "listDiscounts",
+    responseDecoder: "json",
     query: {
-      "id": id,
-      "after": after,
-      "per_page": perPage,
-      "include": include,
-      "code": code,
-      "order_by": orderBy,
-      "status": status,
-      "mode": mode,
-      "discount_group_id": discountGroupId,
+      id: queryValue(id, "form", false),
+      after: queryValue(after, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      include: queryValue(include, "form", false),
+      code: queryValue(code, "form", false),
+      order_by: queryValue(orderBy, "form", false),
+      status: queryValue(status, "form", false),
+      mode: queryValue(mode, "form", false),
+      discount_group_id: queryValue(discountGroupId, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
 
-export type CreateDiscountParams = DiscountCreate & {};
+export type CreateDiscountParams = DiscountCreate;
 
 /**
  * Create a discount
  *
- * Creates a new discount. If successful, your response includes a copy of the new
- * discount entity.
+ * Creates a new discount. If successful, your response includes a copy of the new discount entity.
  *
  * @param description - Short description for this discount for your reference.
  *   Not shown to customers.
@@ -100,6 +124,8 @@ export type CreateDiscountParams = DiscountCreate & {};
  * @param amount - Amount to discount by. For `percentage` discounts, must be an
  *   amount between `0.01` and `100`. For `flat` and `flat_per_seat` discounts,
  *   amount in the lowest denomination for a currency.
+ * @param id - Optional API value serialized in the `id` wire field.
+ * @param status - Optional API value serialized in the `status` wire field.
  * @param enabledForCheckout - Whether this discount can be redeemed by customers
  *   at checkout (`true`) or not (`false`).
  * @param code - Unique code that customers can use to redeem this discount at
@@ -138,12 +164,41 @@ export type CreateDiscountParams = DiscountCreate & {};
  *   a checkout, transaction, or subscription. Transactions created for
  *   subscription renewals, midcycle changes, and one-time charges aren't
  *   considered a redemption.
+ * @param createdAt - Optional API value serialized in the `created_at` wire
+ *   field.
+ * @param updatedAt - Optional API value serialized in the `updated_at` wire
+ *   field.
  * @param discountGroupId - Paddle ID for the discount group related to this
  *   discount, prefixed with `dsg_`. `null` if not in a discount group.
  * @param importMeta - Import information for this entity. `null` if this entity
  *   is not imported.
  */
-export async function createDiscount({ description, type: type_, amount, id, status, enabledForCheckout, code, mode, currencyCode, recur, maximumRecurringIntervals, usageLimit, restrictTo, expiresAt, customData, timesUsed, createdAt, updatedAt, discountGroupId, importMeta }: CreateDiscountParams): Promise<{
+export async function createDiscount(
+  config: ClientConfig,
+  {
+    description,
+    type: type_,
+    amount,
+    id,
+    status,
+    enabledForCheckout,
+    code,
+    mode,
+    currencyCode,
+    recur,
+    maximumRecurringIntervals,
+    usageLimit,
+    restrictTo,
+    expiresAt,
+    customData,
+    timesUsed,
+    createdAt,
+    updatedAt,
+    discountGroupId,
+    importMeta,
+  }: CreateDiscountParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a discount entity.
    */
@@ -164,21 +219,22 @@ export async function createDiscount({ description, type: type_, amount, id, sta
   }
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents a discount entity.
-   */
-  data: Discount;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a discount entity.
+     */
+    data: Discount;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "POST",
     path: `/discounts`,
     operationId: "createDiscount",
+    responseDecoder: "json",
     body: {
       description,
-      type: type_,
+      ["type"]: type_,
       amount,
       id,
       status,
@@ -196,8 +252,10 @@ export async function createDiscount({ description, type: type_, amount, id, sta
       created_at: createdAt,
       updated_at: updatedAt,
       discount_group_id: discountGroupId,
-      import_meta: importMeta,
+      import_meta: toWire(importMeta, "ImportMeta"),
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -216,7 +274,11 @@ export interface GetDiscountParams {
  * @param include - Include related entities in the response. Use a
  *   comma-separated list to specify multiple entities.
  */
-export async function getDiscount({ discountId, include }: GetDiscountParams): Promise<{
+export async function getDiscount(
+  config: ClientConfig,
+  { discountId, include }: GetDiscountParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a discount entity with included entities.
    */
@@ -229,21 +291,24 @@ export async function getDiscount({ discountId, include }: GetDiscountParams): P
   validatePattern("discount_id", discountId, "^dsc_[a-z\\d]{26}(?:@dscrev_[a-z\\d]{26})?$");
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents a discount entity with included entities.
-   */
-  data: DiscountIncludes;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a discount entity with included entities.
+     */
+    data: DiscountIncludes;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "GET",
-    path: `/discounts/${encodeURIComponent(String(discountId))}`,
+    path: `/discounts/${encodePathSegment(discountId)}`,
     operationId: "getDiscount",
+    responseDecoder: "json",
     query: {
-      "include": include,
+      include: queryValue(include, "form", false),
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -255,11 +320,10 @@ export type UpdateDiscountParams = DiscountUpdate & {
 /**
  * Update a discount
  *
- * Updates a discount using its ID. If successful, your response includes a copy of
- * the updated discount entity. To update a checkout recovery discount, configure
- * your checkout recovery settings in the dashboard.
+ * Updates a discount using its ID. If successful, your response includes a copy of the updated discount entity. To update a checkout recovery discount, configure your checkout recovery settings in the dashboard.
  *
  * @param discountId - Paddle ID of the discount entity to work with.
+ * @param id - Optional API value serialized in the `id` wire field.
  * @param status - Whether this entity can be used in Paddle.
  * @param description - Short description for this discount for your reference.
  *   Not shown to customers.
@@ -303,12 +367,42 @@ export type UpdateDiscountParams = DiscountUpdate & {
  *   a checkout, transaction, or subscription. Transactions created for
  *   subscription renewals, midcycle changes, and one-time charges aren't
  *   considered a redemption.
+ * @param createdAt - Optional API value serialized in the `created_at` wire
+ *   field.
+ * @param updatedAt - Optional API value serialized in the `updated_at` wire
+ *   field.
  * @param discountGroupId - Paddle ID for the discount group related to this
  *   discount, prefixed with `dsg_`. `null` if not in a discount group.
  * @param importMeta - Import information for this entity. `null` if this entity
  *   is not imported.
  */
-export async function updateDiscount({ discountId, id, status, description, enabledForCheckout, code, type: type_, mode, amount, currencyCode, recur, maximumRecurringIntervals, usageLimit, restrictTo, expiresAt, customData, timesUsed, createdAt, updatedAt, discountGroupId, importMeta }: UpdateDiscountParams): Promise<{
+export async function updateDiscount(
+  config: ClientConfig,
+  {
+    discountId,
+    id,
+    status,
+    description,
+    enabledForCheckout,
+    code,
+    type: type_,
+    mode,
+    amount,
+    currencyCode,
+    recur,
+    maximumRecurringIntervals,
+    usageLimit,
+    restrictTo,
+    expiresAt,
+    customData,
+    timesUsed,
+    createdAt,
+    updatedAt,
+    discountGroupId,
+    importMeta,
+  }: UpdateDiscountParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a discount entity.
    */
@@ -319,10 +413,6 @@ export async function updateDiscount({ discountId, id, status, description, enab
   meta: Meta;
 }> {
   validatePattern("discount_id", discountId, "^dsc_[a-z\\d]{26}(?:@dscrev_[a-z\\d]{26})?$");
-
-  if (status != null) {
-    validateEnum("status", status, ["active", "archived"] as const);
-  }
 
   if (description != null) {
     validateLength("description", description, { min: 1, max: 500 });
@@ -337,25 +427,26 @@ export async function updateDiscount({ discountId, id, status, description, enab
   }
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents a discount entity.
-   */
-  data: Discount;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a discount entity.
+     */
+    data: Discount;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "PATCH",
-    path: `/discounts/${encodeURIComponent(String(discountId))}`,
+    path: `/discounts/${encodePathSegment(discountId)}`,
     operationId: "updateDiscount",
+    responseDecoder: "json",
     body: {
       id,
       status,
       description,
       enabled_for_checkout: enabledForCheckout,
       code,
-      type: type_,
+      ["type"]: type_,
       mode,
       amount,
       currency_code: currencyCode,
@@ -369,8 +460,59 @@ export async function updateDiscount({ discountId, id, status, description, enab
       created_at: createdAt,
       updated_at: updatedAt,
       discount_group_id: discountGroupId,
-      import_meta: importMeta,
+      import_meta: toWire(importMeta, "ImportMeta"),
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
+}
+
+export class DiscountsNamespace {
+  constructor(private readonly _config: ClientConfig) {}
+
+  /**
+   * List discounts
+   *
+   * Returns a paginated list of discounts. Use the query parameters to page through results. By default, Paddle returns discounts that are `active`. Use the `status` query parameter to return discounts that are archived or expired.
+   */
+  list(
+    params: ListDiscountsParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listDiscounts> {
+    return listDiscounts(this._config, params, requestOptions);
+  }
+  /**
+   * Create a discount
+   *
+   * Creates a new discount. If successful, your response includes a copy of the new discount entity.
+   */
+  create(
+    params: CreateDiscountParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof createDiscount> {
+    return createDiscount(this._config, params, requestOptions);
+  }
+  /**
+   * Get a discount
+   *
+   * Returns a discount using its ID.
+   */
+  get(
+    params: GetDiscountParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof getDiscount> {
+    return getDiscount(this._config, params, requestOptions);
+  }
+  /**
+   * Update a discount
+   *
+   * Updates a discount using its ID. If successful, your response includes a copy of the updated discount entity. To update a checkout recovery discount, configure your checkout recovery settings in the dashboard.
+   */
+  update(
+    params: UpdateDiscountParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof updateDiscount> {
+    return updateDiscount(this._config, params, requestOptions);
+  }
 }

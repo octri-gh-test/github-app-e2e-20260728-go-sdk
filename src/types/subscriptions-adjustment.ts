@@ -1,9 +1,17 @@
-import type { AdjustmentItemTotals, AdjustmentItemType, AdjustmentTotals } from "./shared-adjustment";
+import type {
+  AdjustmentItemTotals,
+  AdjustmentItemType,
+  AdjustmentTotals,
+} from "./shared-adjustment";
 
-import type { TransactionId, TransactionItemId, TransactionItemProration } from "./shared-transaction";
+import type {
+  TransactionId,
+  TransactionItemId,
+  TransactionItemProration,
+} from "./shared-transaction.part001";
 
 /**
- * Adjustment item
+ * Typed representation of the `AdjustmentItem` API schema.
  */
 export interface AdjustmentItem {
   /**
@@ -23,6 +31,9 @@ export interface AdjustmentItem {
    * How proration was calculated for this adjustment item.
    */
   proration: TransactionItemProration | null;
+  /**
+   * Required API value serialized in the `totals` wire field.
+   */
   totals: AdjustmentItemTotals;
 }
 

@@ -20,11 +20,14 @@ import type { Product } from "./shared-product";
  * Calculated totals for a price preview, including discounts, tax, and currency conversion.
  */
 export interface TransactionPricingPreviewDetails {
+  /**
+   * Required array value serialized in the `line_items` wire field.
+   */
   lineItems: TransactionPricingPreviewLineItem[];
 }
 
 /**
- * Price preview item
+ * Typed representation of the `TransactionPricingPreviewItem` API schema.
  */
 export interface TransactionPricingPreviewItem {
   /**
@@ -73,6 +76,9 @@ export interface TransactionPricingPreviewLineItem {
    * Related product entity for this preview line item price.
    */
   product: Product;
+  /**
+   * Required array value serialized in the `discounts` wire field.
+   */
   discounts: TransactionPricingPreviewLineItemDiscount[];
 }
 
@@ -95,7 +101,7 @@ export interface TransactionPricingPreviewLineItemDiscount {
 }
 
 /**
- * Price preview request
+ * Typed representation of the `TransactionPricingPreviewRequest` API schema.
  */
 export interface TransactionPricingPreviewRequest {
   /**
@@ -132,6 +138,9 @@ export interface TransactionPricingPreviewRequest {
   items: TransactionPricingPreviewItem[];
 }
 
+/**
+ * Typed representation of the `TransactionPricingPreviewResponse` API schema.
+ */
 export interface TransactionPricingPreviewResponse {
   /**
    * Paddle ID of the customer that this preview is for, prefixed with `ctm_`.
@@ -161,6 +170,12 @@ export interface TransactionPricingPreviewResponse {
    * IP address for this transaction preview. Send one of `address_id`, `customer_ip_address`, or the `address` object when previewing.
    */
   customerIpAddress: string | null;
+  /**
+   * Required API value serialized in the `details` wire field.
+   */
   details: TransactionPricingPreviewDetails;
+  /**
+   * Required array value serialized in the `available_payment_methods` wire field.
+   */
   availablePaymentMethods: PaymentMethodType[];
 }

@@ -2,13 +2,28 @@ import type { CreatedAt, CustomData, ImportMeta, Timestamp, UpdatedAt } from "./
 
 import type { CurrencyCode } from "./shared-currency";
 
-import type { DiscountCode, DiscountGroup, DiscountGroupId, DiscountId, DiscountMode, DiscountRestrictTo, DiscountStatus, DiscountType } from "./shared-discount";
+import type {
+  DiscountCode,
+  DiscountGroup,
+  DiscountGroupId,
+  DiscountId,
+  DiscountMode,
+  DiscountRestrictTo,
+  DiscountStatus,
+  DiscountType,
+} from "./shared-discount";
 
 /**
  * Represents a discount entity when creating discounts.
  */
 export interface DiscountCreate {
+  /**
+   * Optional API value serialized in the `id` wire field.
+   */
   id?: DiscountId;
+  /**
+   * Optional API value serialized in the `status` wire field.
+   */
   status?: DiscountStatus;
   /**
    * Short description for this discount for your reference. Not shown to customers.
@@ -76,7 +91,13 @@ export interface DiscountCreate {
    * Paddle counts a usage as a redemption on a checkout, transaction, or subscription. Transactions created for subscription renewals, midcycle changes, and one-time charges aren't considered a redemption.
    */
   timesUsed?: number;
+  /**
+   * Optional API value serialized in the `created_at` wire field.
+   */
   createdAt?: CreatedAt;
+  /**
+   * Optional API value serialized in the `updated_at` wire field.
+   */
   updatedAt?: UpdatedAt;
   /**
    * Paddle ID for the discount group related to this discount, prefixed with `dsg_`. `null` if not in a discount group.
@@ -88,13 +109,19 @@ export interface DiscountCreate {
   importMeta?: ImportMeta | null;
 }
 
-export type DiscountIncludeEnum = "discount_group";
+export type DiscountIncludeEnum = "discount_group" | (string & {});
 
 /**
  * Represents a discount entity with included entities.
  */
 export interface DiscountIncludes {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: DiscountId;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: DiscountStatus;
   /**
    * Short description for this discount for your reference. Not shown to customers.
@@ -112,6 +139,9 @@ export interface DiscountIncludes {
    * Type of discount. Determines how this discount impacts the checkout or transaction total.
    */
   type: DiscountType;
+  /**
+   * Required API value serialized in the `mode` wire field.
+   */
   mode: DiscountMode;
   /**
    * Amount to discount by. For `percentage` discounts, must be an amount between `0.01` and `100`. For `flat` and `flat_per_seat` discounts, amount in the lowest denomination for a currency.
@@ -147,6 +177,9 @@ export interface DiscountIncludes {
    * Expired discounts can't be redeemed against transactions or checkouts, but can be applied when updating subscriptions.
    */
   expiresAt: Timestamp | null;
+  /**
+   * Required API value serialized in the `custom_data` wire field.
+   */
   customData: CustomData | null;
   /**
    * How many times this discount has been redeemed. Automatically incremented by Paddle.
@@ -158,7 +191,13 @@ export interface DiscountIncludes {
    * Paddle ID for the discount group related to this discount, prefixed with `dsg_`. `null` if not in a discount group.
    */
   discountGroupId: DiscountGroupId | null;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Import information for this entity. `null` if this entity is not imported.
@@ -170,14 +209,17 @@ export interface DiscountIncludes {
   discountGroup?: DiscountGroup;
 }
 
-export type DiscountModeQueryEnum = "standard" | "custom";
+export type DiscountModeQueryEnum = "standard" | "custom" | (string & {});
 
-export type DiscountStatusQueryEnum = "active" | "archived";
+export type DiscountStatusQueryEnum = "active" | "archived" | (string & {});
 
 /**
  * Represents a discount entity when updating discounts.
  */
 export interface DiscountUpdate {
+  /**
+   * Optional API value serialized in the `id` wire field.
+   */
   id?: DiscountId;
   /**
    * Whether this entity can be used in Paddle.
@@ -247,7 +289,13 @@ export interface DiscountUpdate {
    * Paddle counts a usage as a redemption on a checkout, transaction, or subscription. Transactions created for subscription renewals, midcycle changes, and one-time charges aren't considered a redemption.
    */
   timesUsed?: number;
+  /**
+   * Optional API value serialized in the `created_at` wire field.
+   */
   createdAt?: CreatedAt;
+  /**
+   * Optional API value serialized in the `updated_at` wire field.
+   */
   updatedAt?: UpdatedAt;
   /**
    * Paddle ID for the discount group related to this discount, prefixed with `dsg_`. `null` if not in a discount group.

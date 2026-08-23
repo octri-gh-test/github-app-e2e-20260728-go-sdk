@@ -3,8 +3,9 @@ import { Address } from "../../types/shared-address";
 import { Meta, PaginatedMeta } from "../../types/shared";
 import { CustomerId } from "../../types/shared-customer";
 import { AddressCreate, AddressUpdate } from "../../types/customers";
-import { sdkRequest } from "../../client";
-import { validateEnum, validateLength, validatePattern, validateRange } from "../../validation";
+import type { ClientConfig } from "../../client";
+import { encodePathSegment, queryValue, sdkRequest, serializeHeaders, toWire } from "../../client";
+import { validateLength, validatePattern, validateRange } from "../../validation";
 
 export interface ListAddressesParams {
   customerId: CustomerId;
@@ -14,14 +15,13 @@ export interface ListAddressesParams {
   orderBy?: string;
   status?: StatusQuery[];
   search?: string;
+  skipCount?: string;
 }
 
 /**
  * Lists every address associated with the selected customer.
  *
- * Returns a paginated list of addresses for a customer. Use the query parameters
- * to page through results. By default, Paddle returns addresses that are `active`.
- * Use the `status` query parameter to return addresses that are archived.
+ * Returns a paginated list of addresses for a customer. Use the query parameters to page through results. By default, Paddle returns addresses that are `active`. Use the `status` query parameter to return addresses that are archived.
  *
  * @param customerId - Paddle ID of the customer entity to work with.
  * @param id - Return only the IDs specified. Use a comma-separated list to get
@@ -40,8 +40,15 @@ export interface ListAddressesParams {
  *   comma-separated list to specify multiple status values.
  * @param search - Return entities that match a search query. Searches all fields
  *   except `status`, `created_at`, and `updated_at`.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listAddresses({ customerId, id, after, perPage, orderBy, status, search }: ListAddressesParams): Promise<{
+export async function listAddresses(
+  config: ClientConfig,
+  { customerId, id, after, perPage, orderBy, status, search, skipCount }: ListAddressesParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: Address[];
   /**
    * Information about this response.
@@ -59,23 +66,27 @@ export async function listAddresses({ customerId, id, after, perPage, orderBy, s
   }
 
   const _resp = await sdkRequest<{
-  data: Address[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: Address[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
-    path: `/customers/${encodeURIComponent(String(customerId))}/addresses`,
+    path: `/customers/${encodePathSegment(customerId)}/addresses`,
     operationId: "listAddresses",
+    responseDecoder: "json",
     query: {
-      "id": id,
-      "after": after,
-      "per_page": perPage,
-      "order_by": orderBy,
-      "status": status,
-      "search": search,
+      id: queryValue(id, "form", false),
+      after: queryValue(after, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      order_by: queryValue(orderBy, "form", false),
+      status: queryValue(status, "form", false),
+      search: queryValue(search, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -87,16 +98,12 @@ export type CreateAddressParams = AddressCreate & {
 /**
  * Create an address for a customer
  *
- * Creates a new address for a customer. For tax calculation, fraud prevention, and
- * compliance purposes, you must include a `postal_code` when creating addresses
- * for some countries. For example, ZIP codes in the USA and postcodes in the UK.
- * See: [Supported
- * countries](https://developer.paddle.com/concepts/sell/supported-countries-locales)
- * If successful, your response includes a copy of the new address entity.
+ * Creates a new address for a customer. For tax calculation, fraud prevention, and compliance purposes, you must include a `postal_code` when creating addresses for some countries. For example, ZIP codes in the USA and postcodes in the UK. See: [Supported countries](https://developer.paddle.com/concepts/sell/supported-countries-locales) If successful, your response includes a copy of the new address entity.
  *
  * @param customerId - Paddle ID of the customer entity to work with.
  * @param countryCode - Supported two-letter ISO 3166-1 alpha-2 country code for
  *   this address.
+ * @param id - Optional API value serialized in the `id` wire field.
  * @param description - Memorable description for this address.
  * @param firstLine - First line of this address.
  * @param secondLine - Second line of this address.
@@ -108,7 +115,23 @@ export type CreateAddressParams = AddressCreate & {
  * @param importMeta - Import information for this entity. `null` if this entity
  *   is not imported.
  */
-export async function createAddress({ customerId, countryCode, id, description, firstLine, secondLine, city, postalCode, region, customData, importMeta }: CreateAddressParams): Promise<{
+export async function createAddress(
+  config: ClientConfig,
+  {
+    customerId,
+    countryCode,
+    id,
+    description,
+    firstLine,
+    secondLine,
+    city,
+    postalCode,
+    region,
+    customData,
+    importMeta,
+  }: CreateAddressParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents an address entity.
    */
@@ -145,18 +168,19 @@ export async function createAddress({ customerId, countryCode, id, description, 
   }
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents an address entity.
-   */
-  data: Address;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents an address entity.
+     */
+    data: Address;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "POST",
-    path: `/customers/${encodeURIComponent(String(customerId))}/addresses`,
+    path: `/customers/${encodePathSegment(customerId)}/addresses`,
     operationId: "createAddress",
+    responseDecoder: "json",
     body: {
       country_code: countryCode,
       id,
@@ -167,8 +191,10 @@ export async function createAddress({ customerId, countryCode, id, description, 
       postal_code: postalCode,
       region,
       custom_data: customData,
-      import_meta: importMeta,
+      import_meta: toWire(importMeta, "ImportMeta"),
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -186,7 +212,11 @@ export interface GetAddressParams {
  * @param addressId - Paddle ID of the address entity to work with.
  * @param customerId - Paddle ID of the customer entity to work with.
  */
-export async function getAddress({ addressId, customerId }: GetAddressParams): Promise<{
+export async function getAddress(
+  config: ClientConfig,
+  { addressId, customerId }: GetAddressParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents an address entity.
    */
@@ -199,18 +229,21 @@ export async function getAddress({ addressId, customerId }: GetAddressParams): P
   validatePattern("customer_id", customerId, "^ctm_[a-z\\d]{26}$");
 
   const _resp = await sdkRequest<{
-  /**
-   * Represents an address entity.
-   */
-  data: Address;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents an address entity.
+     */
+    data: Address;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "GET",
-    path: `/customers/${encodeURIComponent(String(customerId))}/addresses/${encodeURIComponent(String(addressId))}`,
+    path: `/customers/${encodePathSegment(customerId)}/addresses/${encodePathSegment(addressId)}`,
     operationId: "getAddress",
+    responseDecoder: "json",
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
 }
@@ -223,8 +256,7 @@ export type UpdateAddressParams = AddressUpdate & {
 /**
  * Update an address for a customer
  *
- * Updates an address for a customer using its ID and related customer ID. If
- * successful, your response includes a copy of the updated address entity.
+ * Updates an address for a customer using its ID and related customer ID. If successful, your response includes a copy of the updated address entity.
  *
  * @param addressId - Paddle ID of the address entity to work with.
  * @param customerId - Paddle ID of the customer entity to work with.
@@ -240,7 +272,23 @@ export type UpdateAddressParams = AddressUpdate & {
  * @param customData - Your own structured key-value data.
  * @param status - Whether this entity can be used in Paddle.
  */
-export async function updateAddress({ addressId, customerId, description, firstLine, secondLine, city, postalCode, region, countryCode, customData, status }: UpdateAddressParams): Promise<{
+export async function updateAddress(
+  config: ClientConfig,
+  {
+    addressId,
+    customerId,
+    description,
+    firstLine,
+    secondLine,
+    city,
+    postalCode,
+    region,
+    countryCode,
+    customData,
+    status,
+  }: UpdateAddressParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents an address entity.
    */
@@ -276,23 +324,20 @@ export async function updateAddress({ addressId, customerId, description, firstL
     validateLength("region", region, { max: 200 });
   }
 
-  if (status != null) {
-    validateEnum("status", status, ["active", "archived"] as const);
-  }
-
   const _resp = await sdkRequest<{
-  /**
-   * Represents an address entity.
-   */
-  data: Address;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents an address entity.
+     */
+    data: Address;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "PATCH",
-    path: `/customers/${encodeURIComponent(String(customerId))}/addresses/${encodeURIComponent(String(addressId))}`,
+    path: `/customers/${encodePathSegment(customerId)}/addresses/${encodePathSegment(addressId)}`,
     operationId: "updateAddress",
+    responseDecoder: "json",
     body: {
       description,
       first_line: firstLine,
@@ -304,6 +349,57 @@ export async function updateAddress({ addressId, customerId, description, firstL
       custom_data: customData,
       status,
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
+}
+
+export class CustomersAddressesNamespace {
+  constructor(private readonly _config: ClientConfig) {}
+
+  /**
+   * Lists every address associated with the selected customer.
+   *
+   * Returns a paginated list of addresses for a customer. Use the query parameters to page through results. By default, Paddle returns addresses that are `active`. Use the `status` query parameter to return addresses that are archived.
+   */
+  list(
+    params: ListAddressesParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listAddresses> {
+    return listAddresses(this._config, params, requestOptions);
+  }
+  /**
+   * Create an address for a customer
+   *
+   * Creates a new address for a customer. For tax calculation, fraud prevention, and compliance purposes, you must include a `postal_code` when creating addresses for some countries. For example, ZIP codes in the USA and postcodes in the UK. See: [Supported countries](https://developer.paddle.com/concepts/sell/supported-countries-locales) If successful, your response includes a copy of the new address entity.
+   */
+  create(
+    params: CreateAddressParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof createAddress> {
+    return createAddress(this._config, params, requestOptions);
+  }
+  /**
+   * Get an address for a customer
+   *
+   * Returns an address for a customer using its ID and related customer ID.
+   */
+  get(
+    params: GetAddressParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof getAddress> {
+    return getAddress(this._config, params, requestOptions);
+  }
+  /**
+   * Update an address for a customer
+   *
+   * Updates an address for a customer using its ID and related customer ID. If successful, your response includes a copy of the updated address entity.
+   */
+  update(
+    params: UpdateAddressParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof updateAddress> {
+    return updateAddress(this._config, params, requestOptions);
+  }
 }

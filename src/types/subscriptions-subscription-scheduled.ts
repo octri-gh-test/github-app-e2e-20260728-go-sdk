@@ -18,4 +18,4 @@ export interface SubscriptionScheduledChange {
   resumeAt: Timestamp | null;
 }
 
-export type SubscriptionScheduledChangeAction = "cancel" | "pause" | "resume";
+export type SubscriptionScheduledChangeAction = "cancel" | "pause" | "resume" | (string & {});

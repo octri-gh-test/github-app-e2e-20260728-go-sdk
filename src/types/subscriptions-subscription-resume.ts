@@ -6,10 +6,14 @@ import type { EffectiveFromImmediately } from "./subscriptions-effective";
 
 import type { SubscriptionOnResume } from "./subscriptions-subscription-on";
 
-export type SubscriptionResume = SubscriptionResumeOnDate | SubscriptionResumeImmediately | null | EmptyObject;
+export type SubscriptionResume =
+  | SubscriptionResumeOnDate
+  | SubscriptionResumeImmediately
+  | null
+  | EmptyObject;
 
 /**
- * Resume immediately
+ * Typed representation of the `SubscriptionResumeImmediately` API schema.
  */
 export interface SubscriptionResumeImmediately {
   /**
@@ -20,11 +24,14 @@ export interface SubscriptionResumeImmediately {
    * Defaults to `immediately` if omitted.
    */
   effectiveFrom: EffectiveFromImmediately | null;
+  /**
+   * Optional API value serialized in the `on_resume` wire field.
+   */
   onResume?: SubscriptionOnResume;
 }
 
 /**
- * Resume on a specific date
+ * Typed representation of the `SubscriptionResumeOnDate` API schema.
  */
 export interface SubscriptionResumeOnDate {
   /**
@@ -33,5 +40,8 @@ export interface SubscriptionResumeOnDate {
    * Valid where subscriptions are `active` with a scheduled change to pause, or where they have the status of `paused`.
    */
   effectiveFrom: Timestamp;
+  /**
+   * Optional API value serialized in the `on_resume` wire field.
+   */
   onResume?: SubscriptionOnResume;
 }

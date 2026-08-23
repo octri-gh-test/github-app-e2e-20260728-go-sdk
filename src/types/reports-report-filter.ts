@@ -40,7 +40,12 @@ export interface ReportFilterAdjustmentsCreate {
   value?: AdjustmentStatus[] | AdjustmentAction[] | Timestamp | Date | string[] | string;
 }
 
-export type ReportFilterAdjustmentsName = "action" | "currency_code" | "status" | "updated_at";
+export type ReportFilterAdjustmentsName =
+  | "action"
+  | "currency_code"
+  | "status"
+  | "updated_at"
+  | (string & {});
 
 /**
  * List of filters applied to this report.
@@ -78,7 +83,7 @@ export interface ReportFilterBalanceCreate {
   value?: string[];
 }
 
-export type ReportFilterBalanceName = "updated_at";
+export type ReportFilterBalanceName = "updated_at" | (string & {});
 
 /**
  * List of filters applied to this report.
@@ -116,7 +121,10 @@ export interface ReportFilterCheckoutsCreate {
   value?: string[];
 }
 
-export type ReportFilterCheckoutsName = "checkout_created_at" | "customer_country_code";
+export type ReportFilterCheckoutsName =
+  | "checkout_created_at"
+  | "customer_country_code"
+  | (string & {});
 
 /**
  * List of filters applied to this report.
@@ -154,7 +162,7 @@ export interface ReportFilterDiscountsCreate {
   value?: string[];
 }
 
-export type ReportFilterDiscountsItemName = "type" | "status" | "updated_at";
+export type ReportFilterDiscountsItemName = "type" | "status" | "updated_at" | (string & {});
 
 /**
  * List of filters applied to this report.
@@ -192,7 +200,14 @@ export interface ReportFilterProductsPricesCreate {
   value?: string[];
 }
 
-export type ReportFilterProductsPricesName = "product_status" | "price_status" | "product_type" | "price_type" | "product_updated_at" | "price_updated_at";
+export type ReportFilterProductsPricesName =
+  | "product_status"
+  | "price_status"
+  | "product_type"
+  | "price_type"
+  | "product_updated_at"
+  | "price_updated_at"
+  | (string & {});
 
 /**
  * List of filters applied to this report.
@@ -230,10 +245,15 @@ export interface ReportFilterReconciliationCreate {
   value?: string[] | string | BalanceMovementType[];
 }
 
-export type ReportFilterReconciliationName = "remittance_reference" | "transaction_updated_at" | "balance_movement_date" | "balance_movement_type";
+export type ReportFilterReconciliationName =
+  | "remittance_reference"
+  | "transaction_updated_at"
+  | "balance_movement_date"
+  | "balance_movement_type"
+  | (string & {});
 
 /**
- * TransactionsReportFilters
+ * Typed representation of the `ReportFilterTransactions` API schema.
  */
 export interface ReportFilterTransactions {
   /**
@@ -251,7 +271,7 @@ export interface ReportFilterTransactions {
 }
 
 /**
- * TransactionsReportFiltersCreate
+ * Typed representation of the `ReportFilterTransactionsCreate` API schema.
  */
 export interface ReportFilterTransactionsCreate {
   /**
@@ -268,4 +288,10 @@ export interface ReportFilterTransactionsCreate {
   value?: string[];
 }
 
-export type ReportFilterTransactionsItemName = "collection_mode" | "currency_code" | "origin" | "status" | "updated_at";
+export type ReportFilterTransactionsItemName =
+  | "collection_mode"
+  | "currency_code"
+  | "origin"
+  | "status"
+  | "updated_at"
+  | (string & {});

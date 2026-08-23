@@ -10,7 +10,7 @@ import type { Money } from "./shared-money";
 
 import type { SouthKoreaLocalCard } from "./shared-south";
 
-import type { TransactionPaymentMethodType, TransactionPaypal } from "./shared-transaction";
+import type { TransactionPaymentMethodType, TransactionPaypal } from "./shared-transaction.part001";
 
 /**
  * Represents an error.
@@ -38,7 +38,7 @@ export interface ApiError {
   errors?: ErrorItem[];
 }
 
-export type CollectionMode = "automatic" | "manual";
+export type CollectionMode = "automatic" | "manual" | (string & {});
 
 export type CreatedAt = Date;
 
@@ -47,12 +47,27 @@ export type CreatedAt = Date;
 
  * @example {"customer_reference_id":"abcd1234"}
  */
-export interface CustomData {
-}
+export type CustomData = Record<string, unknown>;
 
-export type Disposition = "attachment" | "inline";
+export type Disposition = "attachment" | "inline" | (string & {});
 
 export type DocumentNumber = string;
+
+/**
+ * Typed representation of the `Duration2` API schema.
+ */
+export interface Duration2 {
+  /**
+   * Unit of time.
+   */
+  interval: DurationInterval;
+  /**
+   * Amount of time.
+   */
+  frequency: number;
+}
+
+export type DurationInterval = "day" | "week" | "month" | "year" | (string & {});
 
 export type Email = string;
 
@@ -66,6 +81,9 @@ export type ImageUrl = string;
  * Import information for this entity. `null` if this entity is not imported.
  */
 export interface ImportMeta {
+  /**
+   * Optional API value serialized in the `external_id` wire field.
+   */
   externalId?: ExternalId | null;
   /**
    * Name of the platform or provider where this entity was imported from.
@@ -91,6 +109,9 @@ export interface MethodDetails {
    * Type of payment method used for this payment attempt.
    */
   type: TransactionPaymentMethodType;
+  /**
+   * Required API value serialized in the `underlying_details` wire field.
+   */
   underlyingDetails: UnderlyingDetails | null;
   /**
    * Information about the Korean credit or debit card used to pay. `null` unless `type` is `south_korea_local_card`.
@@ -150,14 +171,21 @@ export interface Pagination {
   estimatedTotal?: number;
 }
 
-export type PublicTransactionOrigin = "api" | "subscription_charge" | "subscription_payment_method_change" | "subscription_recurring" | "subscription_update" | "web";
+export type PublicTransactionOrigin =
+  | "api"
+  | "subscription_charge"
+  | "subscription_payment_method_change"
+  | "subscription_recurring"
+  | "subscription_update"
+  | "web"
+  | (string & {});
 
 export type RequestId = string;
 
 export type SubscriptionId = string;
 
 /**
- * Time period
+ * Typed representation of the `TimePeriod` API schema.
  */
 export interface TimePeriod {
   /**
@@ -200,11 +228,14 @@ export interface Totals {
  * Information about the underlying payment method used to pay. Populated for payment methods that offer multiple payment options, like `korea_local`. Deprecated - use top-level type objects instead.
  */
 export interface UnderlyingDetails {
+  /**
+   * Required API value serialized in the `korea_local` wire field.
+   */
   koreaLocal: KoreaLocalUnderlyingDetails | null;
 }
 
 /**
- * Unit price override
+ * Typed representation of the `UnitPriceOverride` API schema.
  */
 export interface UnitPriceOverride {
   /**

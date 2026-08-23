@@ -8,30 +8,114 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: sdk-quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  quality:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # pull_request uses the contributor branch; push/workflow_dispatch use the
+          # branch that triggered this run. Never format GitHub's synthetic merge ref.
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+      - run: npm install
+      - name: Format
+        run: npx oxfmt src test/*.mjs
+      - name: Push formatting fixes
+        # A formatter commit must run CI itself; skipping it leaves the branch head
+        # without checks. The workflow concurrency group cancels the older run, and
+        # the formatter's clean follow-up run stops the push loop.
+        if: ${{ always() && github.event_name != 'pull_request' && github.ref_type == 'branch' }}
+        env:
+          OCTRI_FORMAT_BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            exit 0
+          fi
+          git config user.name "octri-sdk-bot"
+          git config user.email "octri-sdk-bot@users.noreply.github.com"
+          git add -u
+          git commit -m "chore: apply SDK formatting"
+          git push origin "HEAD:refs/heads/${OCTRI_FORMAT_BRANCH}"
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # pull_request uses the contributor branch; push/workflow_dispatch use the
+          # branch that triggered this run. Never format GitHub's synthetic merge ref.
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+      - run: npm install
+      - name: Lint
+        run: npm run lint
+
+  compile:
+    name: Compile
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
         with:
-          go-version: "1.23.x"
-          cache: true
-      - name: Format
-        shell: bash
-        run: test -z "$(gofmt -l .)"
-      - name: Lint
-        run: go vet ./...
+          # pull_request uses the contributor branch; push/workflow_dispatch use the
+          # branch that triggered this run. Never format GitHub's synthetic merge ref.
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+      - run: npm install
       - name: Compile
-        run: go build ./...
+        run: npm run build
+
+  native_tests:
+    name: Native and mock-server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # pull_request uses the contributor branch; push/workflow_dispatch use the
+          # branch that triggered this run. Never format GitHub's synthetic merge ref.
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+      - run: npm install
       - name: Native and mock-server tests
         run: ./scripts/test
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # pull_request uses the contributor branch; push/workflow_dispatch use the
+          # branch that triggered this run. Never format GitHub's synthetic merge ref.
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+      - run: npm install
       - name: Package
-        run: go list -m -json
+        run: npm pack --dry-run

@@ -36,6 +36,9 @@ export interface SimulationStandardEventsModel {
    * Unique Paddle ID for this simulation, prefixed with `ntfsim_`.
    */
   id: SimulationId;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: Status;
   /**
    * Paddle ID of the notification setting where this simulation is sent, prefixed with `ntfset_`.

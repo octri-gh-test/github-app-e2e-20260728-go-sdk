@@ -36,7 +36,6 @@ export * from "./shared-country";
 export * from "./shared-currency";
 export * from "./shared-customer";
 export * from "./shared-discount";
-export * from "./shared-duration";
 export * from "./shared-error";
 export * from "./shared-event";
 export * from "./shared-korea";

@@ -6,6 +6,9 @@ import type { Status } from "./shared-status";
  * Represents a customer entity.
  */
 export interface Customer {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: CustomerId;
   /**
    * Full name of this customer. Required when creating transactions where `collection_mode` is `manual` (invoices).
@@ -20,6 +23,9 @@ export interface Customer {
    * when using Paddle Checkout. Set automatically by Paddle.
    */
   marketingConsent: boolean;
+  /**
+   * Required API value serialized in the `status` wire field.
+   */
   status: Status;
   /**
    * Your own structured key-value data.
@@ -29,7 +35,13 @@ export interface Customer {
    * Valid IETF BCP 47 short form locale tag. If omitted, defaults to `en`.
    */
   locale: string;
+  /**
+   * Required API value serialized in the `created_at` wire field.
+   */
   createdAt: CreatedAt;
+  /**
+   * Required API value serialized in the `updated_at` wire field.
+   */
   updatedAt: UpdatedAt;
   /**
    * Import information for this entity. `null` if this entity is not imported.

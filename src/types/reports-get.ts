@@ -1,7 +1,7 @@
 import type { Meta } from "./shared";
 
 /**
- * Report CSV
+ * Typed representation of the `GetReportCsvData` API schema.
  */
 export interface GetReportCsvData {
   /**
@@ -10,13 +10,16 @@ export interface GetReportCsvData {
   url: string;
 }
 
+/**
+ * Typed representation of the `GetReportCsvResponse` API schema.
+ */
 export interface GetReportCsvResponse {
   /**
    * Information about this response.
    */
   meta: Meta;
   /**
-   * Report CSV
+   * Required object value serialized in the `data` wire field.
    */
   data: GetReportCsvData;
 }

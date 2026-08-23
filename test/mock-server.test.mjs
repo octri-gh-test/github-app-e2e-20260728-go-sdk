@@ -3,7 +3,6 @@
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-
 const ROUTES = JSON.parse(readFileSync(new URL("./mock-routes.json", import.meta.url), "utf8"));
 let server;
 let stderr = "";
@@ -15,16 +14,31 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+// Mirrors the server's echo rule: only scalars are echoed back, because a
+// request and a response field that share a name need not share a shape.
+function echoable(existing, incoming) {
+  const scalar = (value) => value === null || typeof value !== "object";
+  if (!scalar(existing) || !scalar(incoming)) return false;
+  // Same JSON type, too. VideoResource.seconds is a string on the way out and
+  // a number on the way in; echoing across that emits a body the response
+  // schema does not describe.
+  return typeof existing === typeof incoming;
+}
+
 function representativeMatches(actual, expected) {
   if (expected === null || typeof expected !== "object") return Object.is(actual, expected);
   if (Array.isArray(expected)) {
-    return Array.isArray(actual) &&
+    return (
+      Array.isArray(actual) &&
       actual.length === expected.length &&
-      expected.every((value, index) => representativeMatches(actual[index], value));
+      expected.every((value, index) => representativeMatches(actual[index], value))
+    );
   }
-  return actual !== null &&
+  return (
+    actual !== null &&
     typeof actual === "object" &&
-    Object.entries(expected).every(([key, value]) => representativeMatches(actual[key], value));
+    Object.entries(expected).every(([key, value]) => representativeMatches(actual[key], value))
+  );
 }
 
 function startServer() {
@@ -55,7 +69,12 @@ function serializeQuery(url, parameter) {
     if (parameter.style === "form" && parameter.explode) {
       for (const item of value) url.searchParams.append(parameter.wireName, String(item));
     } else {
-      const separator = parameter.style === "spaceDelimited" ? " " : parameter.style === "pipeDelimited" ? "|" : ",";
+      const separator =
+        parameter.style === "spaceDelimited"
+          ? " "
+          : parameter.style === "pipeDelimited"
+            ? "|"
+            : ",";
       url.searchParams.set(parameter.wireName, value.map(String).join(separator));
     }
     return;
@@ -72,7 +91,10 @@ function requestBody(mode) {
     return { headers: { "content-type": mode.mediaType }, body: JSON.stringify(mode.example) };
   }
   if (mode.encoderKind === "form") {
-    return { headers: { "content-type": mode.mediaType }, body: new URLSearchParams(mode.example || {}) };
+    return {
+      headers: { "content-type": mode.mediaType },
+      body: new URLSearchParams(mode.example || {}),
+    };
   }
   if (mode.encoderKind === "multipart") {
     const form = new FormData();
@@ -81,9 +103,18 @@ function requestBody(mode) {
       const values = field.repeated && Array.isArray(raw) ? raw : [raw];
       for (const value of values) {
         if (field.partKind === "file") {
-          form.append(field.wireName, new Blob([String(value ?? "file")], { type: field.contentType || "application/octet-stream" }), "mock.bin");
+          form.append(
+            field.wireName,
+            new Blob([String(value ?? "file")], {
+              type: field.contentType || "application/octet-stream",
+            }),
+            "mock.bin",
+          );
         } else if (field.partKind === "json") {
-          form.append(field.wireName, new Blob([JSON.stringify(value)], { type: field.contentType || "application/json" }));
+          form.append(
+            field.wireName,
+            new Blob([JSON.stringify(value)], { type: field.contentType || "application/json" }),
+          );
         } else {
           form.append(field.wireName, String(value ?? ""));
         }
@@ -100,11 +131,12 @@ async function probe(baseUrl, route, responseMode, requestMode, forcedStatus) {
   const pathValues = {};
   for (const parameter of route.pathParameters) {
     const value = parameter.routeRepresentative ?? parameter.example ?? "id";
-    pathValues[parameter.wireName] = value;
+    pathValues[parameter.wireName] = String(value);
     pathname = pathname.replace("{" + parameter.wireName + "}", encodeURIComponent(String(value)));
   }
   const url = new URL(pathname, baseUrl);
-  for (const parameter of route.queryParameters.filter((item) => item.required)) serializeQuery(url, parameter);
+  for (const parameter of route.queryParameters.filter((item) => item.required))
+    serializeQuery(url, parameter);
   if (responseMode.mediaType) url.searchParams.set("__mockMediaType", responseMode.mediaType);
   if (!forcedStatus) url.searchParams.set("__mockResponseStatus", responseMode.statusCode);
   if (forcedStatus) url.searchParams.set("__mockStatus", forcedStatus);
@@ -112,10 +144,15 @@ async function probe(baseUrl, route, responseMode, requestMode, forcedStatus) {
   for (const parameter of route.headerParameters.filter((item) => item.required)) {
     init.headers[parameter.wireName] = String(parameter.example ?? "value");
   }
-  const response = await fetch(url, { method: route.method, headers: init.headers, body: init.body });
+  const response = await fetch(url, {
+    method: route.method,
+    headers: init.headers,
+    body: init.body,
+  });
   let expectedExample = responseMode.example;
   if (
     !forcedStatus &&
+    responseMode.hasAuthoredExample !== true &&
     expectedExample &&
     typeof expectedExample === "object" &&
     !Array.isArray(expectedExample)
@@ -126,21 +163,35 @@ async function probe(baseUrl, route, responseMode, requestMode, forcedStatus) {
     }
     if (requestMode?.example && typeof requestMode.example === "object") {
       for (const [key, value] of Object.entries(requestMode.example)) {
-        if (key in expectedExample) expectedExample[key] = value;
+        if (key in expectedExample && echoable(expectedExample[key], value))
+          expectedExample[key] = value;
       }
     }
   }
-  const expectedStatus = forcedStatus ? Number(forcedStatus) || 500 : Number(responseMode.statusCode) || 200;
-  assert(response.status === expectedStatus, route.operationId + " returned " + response.status + ", expected " + expectedStatus);
-  assert(response.headers.get("x-request-id") === "req_mock_123", route.operationId + " omitted request ID");
+  const expectedStatus = forcedStatus
+    ? Number(forcedStatus) || 500
+    : Number(responseMode.statusCode) || 200;
+  assert(
+    response.status === expectedStatus,
+    route.operationId + " returned " + response.status + ", expected " + expectedStatus,
+  );
+  assert(
+    response.headers.get("x-request-id") === "req_mock_123",
+    route.operationId + " omitted request ID",
+  );
   if (responseMode.mediaType) {
     assert(
-      String(response.headers.get("content-type") || "").toLowerCase().startsWith(responseMode.mediaType.toLowerCase()),
+      String(response.headers.get("content-type") || "")
+        .toLowerCase()
+        .startsWith(responseMode.mediaType.toLowerCase()),
       route.operationId + " returned the wrong content type for " + responseMode.mediaType,
     );
   }
   if (responseMode.decoderKind === "empty") {
-    assert((await response.arrayBuffer()).byteLength === 0, route.operationId + " empty mode returned bytes");
+    assert(
+      (await response.arrayBuffer()).byteLength === 0,
+      route.operationId + " empty mode returned bytes",
+    );
   } else if (responseMode.decoderKind === "json") {
     const payload = await response.text();
     let decoded;
@@ -164,11 +215,17 @@ async function probe(baseUrl, route, responseMode, requestMode, forcedStatus) {
     checks += 1;
   } else if (responseMode.decoderKind === "sse") {
     const text = await response.text();
-    assert(text.includes("data: ") && text.includes("data: [DONE]"), route.operationId + " returned invalid SSE");
+    assert(
+      text.includes("data: ") && text.includes("data: [DONE]"),
+      route.operationId + " returned invalid SSE",
+    );
   } else if (responseMode.decoderKind === "bytes") {
     const actual = Buffer.from(await response.arrayBuffer());
     const expected = Buffer.from(responseMode.bodyBase64 || "", "base64");
-    assert(actual.equals(expected), route.operationId + " returned different binary response bytes");
+    assert(
+      actual.equals(expected),
+      route.operationId + " returned different binary response bytes",
+    );
   } else {
     assert(
       (await response.text()) === String(responseMode.example ?? ""),
@@ -186,11 +243,15 @@ try {
   const testedRouteIds = new Set();
   for (const route of ROUTES) {
     const requestModes = route.requestModes.length ? route.requestModes : [null];
-    const authoredSuccessModes = route.responseModes.filter((mode) => mode.hasAuthoredExample === true);
+    const authoredSuccessModes = route.responseModes.filter(
+      (mode) => mode.hasAuthoredExample === true,
+    );
     const authoredErrorEntries = Object.entries(route.errorResponses)
       .map(([status, modes]) => [status, modes.filter((mode) => mode.hasAuthoredExample === true)])
       .filter(([, modes]) => modes.length > 0);
-    const authoredModeCount = authoredSuccessModes.length + authoredErrorEntries.reduce((total, [, modes]) => total + modes.length, 0);
+    const authoredModeCount =
+      authoredSuccessModes.length +
+      authoredErrorEntries.reduce((total, [, modes]) => total + modes.length, 0);
     if (authoredModeCount > 0) testedRouteIds.add(route.operationId);
     testedResponseModes += authoredModeCount;
     for (const requestMode of requestModes) {
@@ -200,13 +261,15 @@ try {
       }
     }
   }
-  process.stdout.write(JSON.stringify({
-    routes: ROUTES.length,
-    testedRoutes: testedRouteIds.size,
-    testedResponseModes,
-    skippedRoutes: ROUTES.length - testedRouteIds.size,
-    checks,
-  }) + "\n");
+  process.stdout.write(
+    JSON.stringify({
+      routes: ROUTES.length,
+      testedRoutes: testedRouteIds.size,
+      testedResponseModes,
+      skippedRoutes: ROUTES.length - testedRouteIds.size,
+      checks,
+    }) + "\n",
+  );
 } finally {
   server.kill("SIGTERM");
 }

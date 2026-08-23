@@ -1,8 +1,9 @@
 import { SubscriptionUpdate } from "../../types/subscriptions-subscription-update";
 import { SubscriptionPreview } from "../../types/subscriptions-subscription";
 import { Meta } from "../../types/shared";
-import { sdkRequest } from "../../client";
-import { validateEnum, validateItems } from "../../validation";
+import type { ClientConfig } from "../../client";
+import { encodePathSegment, sdkRequest, toWire } from "../../client";
+import { validateItems } from "../../validation";
 
 export type PreviewSubscriptionUpdateParams = SubscriptionUpdate & {
   subscriptionId: string;
@@ -11,12 +12,7 @@ export type PreviewSubscriptionUpdateParams = SubscriptionUpdate & {
 /**
  * Preview an update to a subscription
  *
- * Previews an update for a subscription without applying those changes. Typically
- * used for previewing proration before making changes to a subscription. If
- * successful, your response includes `immediate_transaction`, `next_transaction`,
- * and `recurring_transaction_details` so you can see expected transactions for the
- * changes. The `update_summary` object contains details of prorated credits and
- * charges created, along with the overall result of the update.
+ * Previews an update for a subscription without applying those changes. Typically used for previewing proration before making changes to a subscription. If successful, your response includes `immediate_transaction`, `next_transaction`, and `recurring_transaction_details` so you can see expected transactions for the changes. The `update_summary` object contains details of prorated credits and charges created, along with the overall result of the update.
  *
  * @param subscriptionId - Paddle ID of the subscription entity to work with.
  * @param customerId - Paddle ID of the customer that this subscription is for,
@@ -50,8 +46,29 @@ export type PreviewSubscriptionUpdateParams = SubscriptionUpdate & {
  *   that impact billing. For automatically-collected subscriptions, responses may
  *   take longer than usual if a proration billing mode that collects for payment
  *   immediately is used.
+ * @param onPaymentFailure - Optional API value serialized in the
+ *   `on_payment_failure` wire field.
  */
-export async function previewSubscriptionUpdate({ subscriptionId, customerId, addressId, businessId, currencyCode, nextBilledAt, discount, collectionMode, billingDetails, scheduledChange, items, customData, prorationBillingMode, onPaymentFailure }: PreviewSubscriptionUpdateParams): Promise<{
+export async function previewSubscriptionUpdate(
+  config: ClientConfig,
+  {
+    subscriptionId,
+    customerId,
+    addressId,
+    businessId,
+    currencyCode,
+    nextBilledAt,
+    discount,
+    collectionMode,
+    billingDetails,
+    scheduledChange,
+    items,
+    customData,
+    prorationBillingMode,
+    onPaymentFailure,
+  }: PreviewSubscriptionUpdateParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   /**
    * Represents a subscription preview when previewing a subscription.
    */
@@ -65,38 +82,53 @@ export async function previewSubscriptionUpdate({ subscriptionId, customerId, ad
     validateItems("items", items, { min: 1, max: 100 });
   }
 
-  if (prorationBillingMode != null) {
-    validateEnum("proration_billing_mode", prorationBillingMode, ["prorated_immediately", "prorated_next_billing_period", "full_immediately", "full_next_billing_period", "do_not_bill"] as const);
-  }
-
   const _resp = await sdkRequest<{
-  /**
-   * Represents a subscription preview when previewing a subscription.
-   */
-  data: SubscriptionPreview;
-  /**
-   * Information about this response.
-   */
-  meta: Meta;
-}>({
+    /**
+     * Represents a subscription preview when previewing a subscription.
+     */
+    data: SubscriptionPreview;
+    /**
+     * Information about this response.
+     */
+    meta: Meta;
+  }>({
     method: "PATCH",
-    path: `/subscriptions/${encodeURIComponent(String(subscriptionId))}/preview`,
+    path: `/subscriptions/${encodePathSegment(subscriptionId)}/preview`,
     operationId: "previewSubscriptionUpdate",
+    responseDecoder: "json",
     body: {
       customer_id: customerId,
       address_id: addressId,
       business_id: businessId,
       currency_code: currencyCode,
       next_billed_at: nextBilledAt,
-      discount,
+      discount: toWire(discount, "SubscriptionUpdateDiscount"),
       collection_mode: collectionMode,
-      billing_details: billingDetails,
+      billing_details: toWire(billingDetails, "BillingDetailsUpdate"),
       scheduled_change: scheduledChange,
       items,
       custom_data: customData,
       proration_billing_mode: prorationBillingMode,
       on_payment_failure: onPaymentFailure,
     },
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
+}
+
+export class SubscriptionsPreviewNamespace {
+  constructor(private readonly _config: ClientConfig) {}
+
+  /**
+   * Preview an update to a subscription
+   *
+   * Previews an update for a subscription without applying those changes. Typically used for previewing proration before making changes to a subscription. If successful, your response includes `immediate_transaction`, `next_transaction`, and `recurring_transaction_details` so you can see expected transactions for the changes. The `update_summary` object contains details of prorated credits and charges created, along with the overall result of the update.
+   */
+  subscriptionUpdate(
+    params: PreviewSubscriptionUpdateParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof previewSubscriptionUpdate> {
+    return previewSubscriptionUpdate(this._config, params, requestOptions);
+  }
 }

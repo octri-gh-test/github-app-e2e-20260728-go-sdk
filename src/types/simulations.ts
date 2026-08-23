@@ -1,1 +1,1 @@
-export type SimulationsRunIncludeEnum = "events";
+export type SimulationsRunIncludeEnum = "events" | (string & {});

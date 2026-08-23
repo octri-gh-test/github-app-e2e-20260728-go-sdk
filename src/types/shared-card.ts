@@ -32,4 +32,15 @@ export type CardExpiryYear = number;
 
 export type CardLast4 = string;
 
-export type CardType = "american_express" | "diners_club" | "discover" | "jcb" | "mada" | "maestro" | "mastercard" | "union_pay" | "unknown" | "visa";
+export type CardType =
+  | "american_express"
+  | "diners_club"
+  | "discover"
+  | "jcb"
+  | "mada"
+  | "maestro"
+  | "mastercard"
+  | "union_pay"
+  | "unknown"
+  | "visa"
+  | (string & {});

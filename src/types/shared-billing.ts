@@ -1,4 +1,4 @@
-import type { Duration } from "./shared-duration";
+import type { Duration2 } from "./shared";
 
 /**
  * Details for invoicing. Required if `collection_mode` is `manual`.
@@ -19,7 +19,7 @@ export interface BillingDetails {
   /**
    * How long a customer has to pay this invoice once issued.
    */
-  paymentTerms: Duration;
+  paymentTerms: Duration2;
 }
 
 /**
@@ -41,5 +41,5 @@ export interface BillingDetailsUpdate {
   /**
    * How long a customer has to pay this invoice once issued.
    */
-  paymentTerms?: Duration;
+  paymentTerms?: Duration2;
 }

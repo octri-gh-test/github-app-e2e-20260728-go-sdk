@@ -1,7 +1,7 @@
 import type { PriceId } from "./shared-price";
 
 /**
- * Subscription item create with price id
+ * Typed representation of the `SubscriptionItemCreateWithPriceId` API schema.
  */
 export interface SubscriptionItemCreateWithPriceId {
   /**
@@ -15,7 +15,7 @@ export interface SubscriptionItemCreateWithPriceId {
 }
 
 /**
- * Subscription item create with price id
+ * Typed representation of the `SubscriptionItemWithPriceId` API schema.
  */
 export interface SubscriptionItemWithPriceId {
   /**

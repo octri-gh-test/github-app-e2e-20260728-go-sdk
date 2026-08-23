@@ -6,6 +6,9 @@ import type { EventType, EventTypeName } from "./shared-event";
  * Represents a notification destination.
  */
 export interface NotificationSetting {
+  /**
+   * Required API value serialized in the `id` wire field.
+   */
   id: NotificationSettingId;
   /**
    * Short description for this notification destination. Shown in the Paddle dashboard.
@@ -49,6 +52,9 @@ export interface NotificationSetting {
  * Represents a notification destination when creating notification destinations.
  */
 export interface NotificationSettingCreate {
+  /**
+   * Optional API value serialized in the `id` wire field.
+   */
   id?: NotificationSettingId;
   /**
    * Short description for this notification destination. Shown in the Paddle Dashboard.
@@ -88,9 +94,9 @@ export interface NotificationSettingCreate {
   trafficSource?: NotificationSettingTrafficSource;
 }
 
-export type NotificationSettingTrafficSource = "platform" | "simulation" | "all";
+export type NotificationSettingTrafficSource = "platform" | "simulation" | "all" | (string & {});
 
-export type NotificationSettingType = "email" | "url";
+export type NotificationSettingType = "email" | "url" | (string & {});
 
 /**
  * Represents a notification destination when updating notification destinations.

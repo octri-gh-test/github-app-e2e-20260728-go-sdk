@@ -14,4 +14,28 @@ export interface SouthKoreaLocalCard {
   last4?: CardLast4;
 }
 
-export type SouthKoreaLocalCardType = "bc" | "citi" | "hana" | "hyundai" | "jeju" | "jeonbuk" | "kakaobank" | "kbank" | "kdbbank" | "kookmin" | "kwangju" | "lotte" | "mg" | "nh" | "post" | "samsung" | "savingsbank" | "shinhan" | "shinhyup" | "suhyup" | "tossbank" | "unknown" | "woori";
+export type SouthKoreaLocalCardType =
+  | "bc"
+  | "citi"
+  | "hana"
+  | "hyundai"
+  | "jeju"
+  | "jeonbuk"
+  | "kakaobank"
+  | "kbank"
+  | "kdbbank"
+  | "kookmin"
+  | "kwangju"
+  | "lotte"
+  | "mg"
+  | "nh"
+  | "post"
+  | "samsung"
+  | "savingsbank"
+  | "shinhan"
+  | "shinhyup"
+  | "suhyup"
+  | "tossbank"
+  | "unknown"
+  | "woori"
+  | (string & {});

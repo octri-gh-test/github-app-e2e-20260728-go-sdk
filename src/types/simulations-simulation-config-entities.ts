@@ -8,9 +8,12 @@ import type { DiscountId } from "./shared-discount";
 
 import type { PaymentMethodId } from "./shared-payment";
 
-import type { TransactionId } from "./shared-transaction";
+import type { TransactionId } from "./shared-transaction.part001";
 
-import type { SubscriptionItemCreateWithPriceId, SubscriptionItemWithPriceId } from "./simulations-subscription";
+import type {
+  SubscriptionItemCreateWithPriceId,
+  SubscriptionItemWithPriceId,
+} from "./simulations-subscription";
 
 /**
  * Configuration resources for subscription creation simulations

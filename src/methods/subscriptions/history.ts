@@ -1,7 +1,13 @@
-import { SubscriptionHistory, SubscriptionHistoryActionQuery, SubscriptionHistoryActorTypeQuery, SubscriptionHistorySourceQuery } from "../../types/subscriptions-subscription-history";
+import {
+  SubscriptionHistory,
+  SubscriptionHistoryActionQuery,
+  SubscriptionHistoryActorTypeQuery,
+  SubscriptionHistorySourceQuery,
+} from "../../types/subscriptions-subscription-history";
 import { SubscriptionHistoryReasonQuery } from "../../types/subscriptions-subscription-history-reason";
 import { PaginatedMeta, SubscriptionId } from "../../types/shared";
-import { sdkRequest } from "../../client";
+import type { ClientConfig } from "../../client";
+import { encodePathSegment, queryValue, sdkRequest, serializeHeaders } from "../../client";
 import { validatePattern, validateRange } from "../../validation";
 
 export interface ListSubscriptionHistoryParams {
@@ -15,21 +21,13 @@ export interface ListSubscriptionHistoryParams {
   after?: string;
   perPage?: number;
   orderBy?: string;
+  skipCount?: string;
 }
 
 /**
  * List history for a subscription
  *
- * Returns a paginated list of history entries for a subscription. Use the query
- * parameters to filter and page through results. Subscription history records the
- * changes made to a subscription over its lifetime, so you can see what changed,
- * when it happened, where it originated, and who made the change. Each change is a
- * separate history entry, and some entries also include a reason. Paddle began
- * recording subscription history on June 29, 2026. For subscriptions that existed
- * before then, Paddle automatically creates `subscription_created` and
- * `subscription_canceled` entries and attempts to infer details from the
- * subscription's initial state. History entries are ordered by newest first by
- * default (`occurred_at` in descending order).
+ * Returns a paginated list of history entries for a subscription. Use the query parameters to filter and page through results. Subscription history records the changes made to a subscription over its lifetime, so you can see what changed, when it happened, where it originated, and who made the change. Each change is a separate history entry, and some entries also include a reason. Paddle began recording subscription history on June 29, 2026. For subscriptions that existed before then, Paddle automatically creates `subscription_created` and `subscription_canceled` entries and attempts to infer details from the subscription's initial state. History entries are ordered by newest first by default (`occurred_at` in descending order).
  *
  * @param action - Return history entries that match the specified action. Use a
  *   comma-separated list to specify multiple action values.
@@ -57,8 +55,27 @@ export interface ListSubscriptionHistoryParams {
  * @param orderBy - Order returned entities by the specified field and direction
  *   (`[ASC]` or `[DESC]`). For example, `?order_by=occurred_at[DESC]`. Valid
  *   fields for ordering: `occurred_at`.
+ * @param skipCount - Set to `true` to skip the count query on list operations.
+ *   When set, `meta.pagination.estimated_total` returns `-1` instead of an exact
+ *   count.
  */
-export async function listSubscriptionHistory({ subscriptionId, action, source, actorType, actorId, reason, occurredAt, after, perPage, orderBy }: ListSubscriptionHistoryParams): Promise<{
+export async function listSubscriptionHistory(
+  config: ClientConfig,
+  {
+    subscriptionId,
+    action,
+    source,
+    actorType,
+    actorId,
+    reason,
+    occurredAt,
+    after,
+    perPage,
+    orderBy,
+    skipCount,
+  }: ListSubscriptionHistoryParams,
+  requestOptions?: { signal?: AbortSignal },
+): Promise<{
   data: SubscriptionHistory[];
   /**
    * Information about this response.
@@ -72,26 +89,46 @@ export async function listSubscriptionHistory({ subscriptionId, action, source, 
   }
 
   const _resp = await sdkRequest<{
-  data: SubscriptionHistory[];
-  /**
-   * Information about this response.
-   */
-  meta: PaginatedMeta;
-}>({
+    data: SubscriptionHistory[];
+    /**
+     * Information about this response.
+     */
+    meta: PaginatedMeta;
+  }>({
     method: "GET",
-    path: `/subscriptions/${encodeURIComponent(String(subscriptionId))}/history`,
+    path: `/subscriptions/${encodePathSegment(subscriptionId)}/history`,
     operationId: "listSubscriptionHistory",
+    responseDecoder: "json",
     query: {
-      "action": action,
-      "source": source,
-      "actor_type": actorType,
-      "actor_id": actorId,
-      "reason": reason,
-      "occurred_at": occurredAt,
-      "after": after,
-      "per_page": perPage,
-      "order_by": orderBy,
+      action: queryValue(action, "form", false),
+      source: queryValue(source, "form", false),
+      actor_type: queryValue(actorType, "form", false),
+      actor_id: queryValue(actorId, "form", false),
+      reason: queryValue(reason, "form", false),
+      occurred_at: queryValue(occurredAt, "form", false),
+      after: queryValue(after, "form", false),
+      per_page: queryValue(perPage, "form", false),
+      order_by: queryValue(orderBy, "form", false),
     },
+    headers: serializeHeaders({ "Skip-Count": skipCount }),
+    config,
+    signal: requestOptions?.signal,
   });
   return _resp.data;
+}
+
+export class SubscriptionsHistoryNamespace {
+  constructor(private readonly _config: ClientConfig) {}
+
+  /**
+   * List history for a subscription
+   *
+   * Returns a paginated list of history entries for a subscription. Use the query parameters to filter and page through results. Subscription history records the changes made to a subscription over its lifetime, so you can see what changed, when it happened, where it originated, and who made the change. Each change is a separate history entry, and some entries also include a reason. Paddle began recording subscription history on June 29, 2026. For subscriptions that existed before then, Paddle automatically creates `subscription_created` and `subscription_canceled` entries and attempts to infer details from the subscription's initial state. History entries are ordered by newest first by default (`occurred_at` in descending order).
+   */
+  listSubscription(
+    params: ListSubscriptionHistoryParams,
+    requestOptions?: { signal?: AbortSignal },
+  ): ReturnType<typeof listSubscriptionHistory> {
+    return listSubscriptionHistory(this._config, params, requestOptions);
+  }
 }

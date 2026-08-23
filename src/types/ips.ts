@@ -1,8 +1,11 @@
 import type { Meta } from "./shared";
 
+/**
+ * Typed representation of the `IpAddressResponse` API schema.
+ */
 export interface IpAddressResponse {
   /**
-   * IPAddress
+   * Required object value serialized in the `data` wire field.
    */
   data: IpAddressResponseData;
   /**
@@ -12,7 +15,7 @@ export interface IpAddressResponse {
 }
 
 /**
- * IPAddress
+ * Typed representation of the `IpAddressResponseData` API schema.
  */
 export interface IpAddressResponseData {
   /**
