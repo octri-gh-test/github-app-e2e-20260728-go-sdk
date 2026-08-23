@@ -1,15 +1,39 @@
-import { listAddresses, createAddress, getAddress, updateAddress } from "./methods/customers/addresses";
+import {
+  listAddresses,
+  createAddress,
+  getAddress,
+  updateAddress,
+} from "./methods/customers/addresses";
 import { listAdjustments, createAdjustment } from "./methods/adjustments";
 import { getAdjustmentCreditNote } from "./methods/adjustments/creditNote";
-import { listBusinesses, createBusiness, getBusiness, updateBusiness } from "./methods/customers/businesses";
-import { listCheckoutDomains, getCheckoutDomain, deleteCheckoutDomain } from "./methods/checkoutDomains";
+import {
+  listBusinesses,
+  createBusiness,
+  getBusiness,
+  updateBusiness,
+} from "./methods/customers/businesses";
+import {
+  listCheckoutDomains,
+  getCheckoutDomain,
+  deleteCheckoutDomain,
+} from "./methods/checkoutDomains";
 import { verifyCheckoutDomainPaymentMethod } from "./methods/checkoutDomains/verifyPaymentMethod";
-import { listClientTokens, createClientToken, getClientToken, updateClientToken } from "./methods/clientTokens";
+import {
+  listClientTokens,
+  createClientToken,
+  getClientToken,
+  updateClientToken,
+} from "./methods/clientTokens";
 import { listCustomers, createCustomer, getCustomer, updateCustomer } from "./methods/customers";
 import { listCreditBalances } from "./methods/customers/creditBalances";
 import { generateCustomerAuthenticationToken } from "./methods/customers/authToken";
 import { createCustomerPortalSession } from "./methods/customers/portalSessions";
-import { listDiscountGroups, createDiscountGroup, getDiscountGroup, updateDiscountGroup } from "./methods/discountGroups";
+import {
+  listDiscountGroups,
+  createDiscountGroup,
+  getDiscountGroup,
+  updateDiscountGroup,
+} from "./methods/discountGroups";
 import { listDiscounts, createDiscount, getDiscount, updateDiscount } from "./methods/discounts";
 import { listEventTypes } from "./methods/eventTypes";
 import { listEvents } from "./methods/events";
@@ -21,19 +45,38 @@ import { getMetricsRevenue } from "./methods/metrics/revenue";
 import { getMetricsRefunds } from "./methods/metrics/refunds";
 import { getMetricsChargebacks } from "./methods/metrics/chargebacks";
 import { getMetricsCheckoutConversion } from "./methods/metrics/checkoutConversion";
-import { listNotificationSettings, createNotificationSetting, getNotificationSetting, updateNotificationSetting, deleteNotificationSetting } from "./methods/notificationSettings";
+import {
+  listNotificationSettings,
+  createNotificationSetting,
+  getNotificationSetting,
+  updateNotificationSetting,
+  deleteNotificationSetting,
+} from "./methods/notificationSettings";
 import { listNotifications, getNotification } from "./methods/notifications";
 import { listNotificationLogs } from "./methods/notifications/logs";
 import { replayNotification } from "./methods/notifications/replay";
-import { listCustomerPaymentMethods, getCustomerPaymentMethod, deleteCustomerPaymentMethod } from "./methods/customers/paymentMethods";
+import {
+  listCustomerPaymentMethods,
+  getCustomerPaymentMethod,
+  deleteCustomerPaymentMethod,
+} from "./methods/customers/paymentMethods";
 import { listPrices, createPrice, getPrice, updatePrice } from "./methods/prices";
 import { previewPrices } from "./methods/pricingPreview";
 import { listProducts, createProduct, getProduct, updateProduct } from "./methods/products";
 import { listReports, createReport, getReport } from "./methods/reports";
 import { getReportCsv } from "./methods/reports/downloadUrl";
 import { listSimulationTypes } from "./methods/simulationTypes";
-import { listSimulations, createSimulation, getSimulation, updateSimulation } from "./methods/simulations";
-import { listSimulationRuns, createSimulationRun, getSimulationRun } from "./methods/simulations/runs";
+import {
+  listSimulations,
+  createSimulation,
+  getSimulation,
+  updateSimulation,
+} from "./methods/simulations";
+import {
+  listSimulationRuns,
+  createSimulationRun,
+  getSimulationRun,
+} from "./methods/simulations/runs";
 import { listSimulationsEvents, getSimulationEvent } from "./methods/simulations/runs/events";
 import { replaySimulationRunEvent } from "./methods/simulations/runs/events/replay";
 import { listSubscriptionHistory } from "./methods/subscriptions/history";
@@ -46,7 +89,12 @@ import { getSubscriptionUpdatePaymentMethodTransaction } from "./methods/subscri
 import { previewSubscriptionUpdate } from "./methods/subscriptions/preview";
 import { createSubscriptionCharge } from "./methods/subscriptions/charge";
 import { previewSubscriptionCharge } from "./methods/subscriptions/charge/preview";
-import { listTransactions, createTransaction, getTransaction, updateTransaction } from "./methods/transactions";
+import {
+  listTransactions,
+  createTransaction,
+  getTransaction,
+  updateTransaction,
+} from "./methods/transactions";
 import { previewTransactionCreate } from "./methods/transactions/preview";
 import { reviseTransaction } from "./methods/transactions/revise";
 import { getTransactionInvoice } from "./methods/transactions/invoice";
@@ -73,22 +121,29 @@ export const customers = {
     list: (...args: Parameters<typeof listCreditBalances>) => listCreditBalances(...args),
   },
   authToken: {
-    generateCustomerAuthenticationToken: (...args: Parameters<typeof generateCustomerAuthenticationToken>) => generateCustomerAuthenticationToken(...args),
+    generateCustomerAuthenticationToken: (
+      ...args: Parameters<typeof generateCustomerAuthenticationToken>
+    ) => generateCustomerAuthenticationToken(...args),
   },
   portalSessions: {
-    createCustomer: (...args: Parameters<typeof createCustomerPortalSession>) => createCustomerPortalSession(...args),
+    createCustomer: (...args: Parameters<typeof createCustomerPortalSession>) =>
+      createCustomerPortalSession(...args),
   },
   paymentMethods: {
-    listCustomer: (...args: Parameters<typeof listCustomerPaymentMethods>) => listCustomerPaymentMethods(...args),
-    getCustomer: (...args: Parameters<typeof getCustomerPaymentMethod>) => getCustomerPaymentMethod(...args),
-    deleteCustomer: (...args: Parameters<typeof deleteCustomerPaymentMethod>) => deleteCustomerPaymentMethod(...args),
+    listCustomer: (...args: Parameters<typeof listCustomerPaymentMethods>) =>
+      listCustomerPaymentMethods(...args),
+    getCustomer: (...args: Parameters<typeof getCustomerPaymentMethod>) =>
+      getCustomerPaymentMethod(...args),
+    deleteCustomer: (...args: Parameters<typeof deleteCustomerPaymentMethod>) =>
+      deleteCustomerPaymentMethod(...args),
   },
 };
 export const adjustments = {
   list: (...args: Parameters<typeof listAdjustments>) => listAdjustments(...args),
   create: (...args: Parameters<typeof createAdjustment>) => createAdjustment(...args),
   creditNote: {
-    getAdjustment: (...args: Parameters<typeof getAdjustmentCreditNote>) => getAdjustmentCreditNote(...args),
+    getAdjustment: (...args: Parameters<typeof getAdjustmentCreditNote>) =>
+      getAdjustmentCreditNote(...args),
   },
 };
 export const checkoutDomains = {
@@ -96,7 +151,9 @@ export const checkoutDomains = {
   get: (...args: Parameters<typeof getCheckoutDomain>) => getCheckoutDomain(...args),
   delete: (...args: Parameters<typeof deleteCheckoutDomain>) => deleteCheckoutDomain(...args),
   verifyPaymentMethod: {
-    verifyCheckoutDomainPaymentMethod: (...args: Parameters<typeof verifyCheckoutDomainPaymentMethod>) => verifyCheckoutDomainPaymentMethod(...args),
+    verifyCheckoutDomainPaymentMethod: (
+      ...args: Parameters<typeof verifyCheckoutDomainPaymentMethod>
+    ) => verifyCheckoutDomainPaymentMethod(...args),
   },
 };
 export const clientTokens = {
@@ -128,13 +185,16 @@ export const ips = {
 };
 export const metrics = {
   monthlyRecurringRevenue: {
-    getMetrics: (...args: Parameters<typeof getMetricsMonthlyRecurringRevenue>) => getMetricsMonthlyRecurringRevenue(...args),
+    getMetrics: (...args: Parameters<typeof getMetricsMonthlyRecurringRevenue>) =>
+      getMetricsMonthlyRecurringRevenue(...args),
   },
   activeSubscribers: {
-    getMetrics: (...args: Parameters<typeof getMetricsActiveSubscribers>) => getMetricsActiveSubscribers(...args),
+    getMetrics: (...args: Parameters<typeof getMetricsActiveSubscribers>) =>
+      getMetricsActiveSubscribers(...args),
   },
   monthlyRecurringRevenueChange: {
-    getMetrics: (...args: Parameters<typeof getMetricsMonthlyRecurringRevenueChange>) => getMetricsMonthlyRecurringRevenueChange(...args),
+    getMetrics: (...args: Parameters<typeof getMetricsMonthlyRecurringRevenueChange>) =>
+      getMetricsMonthlyRecurringRevenueChange(...args),
   },
   revenue: {
     getMetrics: (...args: Parameters<typeof getMetricsRevenue>) => getMetricsRevenue(...args),
@@ -143,24 +203,30 @@ export const metrics = {
     getMetrics: (...args: Parameters<typeof getMetricsRefunds>) => getMetricsRefunds(...args),
   },
   chargebacks: {
-    getMetrics: (...args: Parameters<typeof getMetricsChargebacks>) => getMetricsChargebacks(...args),
+    getMetrics: (...args: Parameters<typeof getMetricsChargebacks>) =>
+      getMetricsChargebacks(...args),
   },
   checkoutConversion: {
-    getMetrics: (...args: Parameters<typeof getMetricsCheckoutConversion>) => getMetricsCheckoutConversion(...args),
+    getMetrics: (...args: Parameters<typeof getMetricsCheckoutConversion>) =>
+      getMetricsCheckoutConversion(...args),
   },
 };
 export const notificationSettings = {
   list: (...args: Parameters<typeof listNotificationSettings>) => listNotificationSettings(...args),
-  create: (...args: Parameters<typeof createNotificationSetting>) => createNotificationSetting(...args),
+  create: (...args: Parameters<typeof createNotificationSetting>) =>
+    createNotificationSetting(...args),
   get: (...args: Parameters<typeof getNotificationSetting>) => getNotificationSetting(...args),
-  update: (...args: Parameters<typeof updateNotificationSetting>) => updateNotificationSetting(...args),
-  delete: (...args: Parameters<typeof deleteNotificationSetting>) => deleteNotificationSetting(...args),
+  update: (...args: Parameters<typeof updateNotificationSetting>) =>
+    updateNotificationSetting(...args),
+  delete: (...args: Parameters<typeof deleteNotificationSetting>) =>
+    deleteNotificationSetting(...args),
 };
 export const notifications = {
   list: (...args: Parameters<typeof listNotifications>) => listNotifications(...args),
   get: (...args: Parameters<typeof getNotification>) => getNotification(...args),
   logs: {
-    listNotification: (...args: Parameters<typeof listNotificationLogs>) => listNotificationLogs(...args),
+    listNotification: (...args: Parameters<typeof listNotificationLogs>) =>
+      listNotificationLogs(...args),
   },
   replay: {
     notification: (...args: Parameters<typeof replayNotification>) => replayNotification(...args),
@@ -199,13 +265,17 @@ export const simulations = {
   update: (...args: Parameters<typeof updateSimulation>) => updateSimulation(...args),
   runs: {
     listSimulation: (...args: Parameters<typeof listSimulationRuns>) => listSimulationRuns(...args),
-    createSimulation: (...args: Parameters<typeof createSimulationRun>) => createSimulationRun(...args),
+    createSimulation: (...args: Parameters<typeof createSimulationRun>) =>
+      createSimulationRun(...args),
     getSimulation: (...args: Parameters<typeof getSimulationRun>) => getSimulationRun(...args),
     events: {
-      listSimulations: (...args: Parameters<typeof listSimulationsEvents>) => listSimulationsEvents(...args),
-      getSimulation: (...args: Parameters<typeof getSimulationEvent>) => getSimulationEvent(...args),
+      listSimulations: (...args: Parameters<typeof listSimulationsEvents>) =>
+        listSimulationsEvents(...args),
+      getSimulation: (...args: Parameters<typeof getSimulationEvent>) =>
+        getSimulationEvent(...args),
       replay: {
-        simulationRunEvent: (...args: Parameters<typeof replaySimulationRunEvent>) => replaySimulationRunEvent(...args),
+        simulationRunEvent: (...args: Parameters<typeof replaySimulationRunEvent>) =>
+          replaySimulationRunEvent(...args),
       },
     },
   },
@@ -215,7 +285,8 @@ export const subscriptions = {
   get: (...args: Parameters<typeof getSubscription>) => getSubscription(...args),
   update: (...args: Parameters<typeof updateSubscription>) => updateSubscription(...args),
   history: {
-    listSubscription: (...args: Parameters<typeof listSubscriptionHistory>) => listSubscriptionHistory(...args),
+    listSubscription: (...args: Parameters<typeof listSubscriptionHistory>) =>
+      listSubscriptionHistory(...args),
   },
   cancel: {
     subscription: (...args: Parameters<typeof cancelSubscription>) => cancelSubscription(...args),
@@ -227,18 +298,23 @@ export const subscriptions = {
     subscription: (...args: Parameters<typeof resumeSubscription>) => resumeSubscription(...args),
   },
   activate: {
-    subscription: (...args: Parameters<typeof activateSubscription>) => activateSubscription(...args),
+    subscription: (...args: Parameters<typeof activateSubscription>) =>
+      activateSubscription(...args),
   },
   updatePaymentMethodTransaction: {
-    getSubscription: (...args: Parameters<typeof getSubscriptionUpdatePaymentMethodTransaction>) => getSubscriptionUpdatePaymentMethodTransaction(...args),
+    getSubscription: (...args: Parameters<typeof getSubscriptionUpdatePaymentMethodTransaction>) =>
+      getSubscriptionUpdatePaymentMethodTransaction(...args),
   },
   preview: {
-    subscriptionUpdate: (...args: Parameters<typeof previewSubscriptionUpdate>) => previewSubscriptionUpdate(...args),
+    subscriptionUpdate: (...args: Parameters<typeof previewSubscriptionUpdate>) =>
+      previewSubscriptionUpdate(...args),
   },
   charge: {
-    createSubscription: (...args: Parameters<typeof createSubscriptionCharge>) => createSubscriptionCharge(...args),
+    createSubscription: (...args: Parameters<typeof createSubscriptionCharge>) =>
+      createSubscriptionCharge(...args),
     preview: {
-      subscriptionCharge: (...args: Parameters<typeof previewSubscriptionCharge>) => previewSubscriptionCharge(...args),
+      subscriptionCharge: (...args: Parameters<typeof previewSubscriptionCharge>) =>
+        previewSubscriptionCharge(...args),
     },
   },
 };
@@ -248,12 +324,14 @@ export const transactions = {
   get: (...args: Parameters<typeof getTransaction>) => getTransaction(...args),
   update: (...args: Parameters<typeof updateTransaction>) => updateTransaction(...args),
   preview: {
-    transactionCreate: (...args: Parameters<typeof previewTransactionCreate>) => previewTransactionCreate(...args),
+    transactionCreate: (...args: Parameters<typeof previewTransactionCreate>) =>
+      previewTransactionCreate(...args),
   },
   revise: {
     transaction: (...args: Parameters<typeof reviseTransaction>) => reviseTransaction(...args),
   },
   invoice: {
-    getTransaction: (...args: Parameters<typeof getTransactionInvoice>) => getTransactionInvoice(...args),
+    getTransaction: (...args: Parameters<typeof getTransactionInvoice>) =>
+      getTransactionInvoice(...args),
   },
 };
